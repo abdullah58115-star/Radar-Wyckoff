@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wyckoff Radar</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0b111b;color:#e5edf7;font-family:Arial;margin:0;padding:16px}
+h1{color:#60d9b1;font-size:26px}
+.panel,.stock{background:#151f2d;border:1px solid #29384b;border-radius:14px;padding:16px;margin:12px 0}
+input,button,select{width:100%;font-size:16px;padding:12px;border-radius:9px;margin:5px 0;border:1px solid #35465a}
+input,select{background:#0b111b;color:white}
+button{background:#60d9b1;color:#071710;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.label{color:#9aaabd;font-size:13px}
+.value{font-size:18px;margin-top:5px}
+.symbol{font-size:24px;font-weight:bold;color:#60d9b1;margin-bottom:16px}
+.hidden{display:none}
+small{color:#9aaabd}
+.warning{color:#f5c477;font-size:13px}
+</style>
+</head>
+<body>
+<h1>WYCKOFF RADAR</h1>
+<small>الرادار الخاص | التجميع والثبات فوق الدعم</small>
+
+<div id="loginBox" class="panel">
+<h2>تسجيل الدخول</h2>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<button onclick="login()">دخول</button>
+</div>
+
+<p id="message"></p>
+
+<div id="dashboard" class="hidden">
+<div class="panel">
+<p id="stats"></p>
+<button onclick="load()">تحديث البيانات</button>
+<input id="search" placeholder="البحث برمز السهم" oninput="render()">
+<select id="filter" onchange="render()">
+<option value="all">جميع الأسهم</option>
+<option value="live">أسهم لها بيانات لحظية</option>
+<option value="retest">مراقبة تأكيد الارتكاز</option>
+</select>
+<button onclick="logout()">تسجيل الخروج</button>
+</div>
+<div id="stocks"></div>
+</div>
+
+<script>
+const BASE="https://hvbzuiirxlunzfrikkem.supabase.co";
+const KEY="sb_publishable_K1lrbFITfWfS2ZzRM454yg_nTxRvYOj";
+let token="";
+let stocks=[];
+let timer=null;
+const el=id=>document.getElementById(id);
+
+function message(t){
+  el("message").textContent=t;
+}
+
+async function login(){
+  try{
+    const r=await fetch(BASE+"/auth/v1/token?grant_type=password",{
+      method:"POST",
+      headers:{
+        apikey:KEY,
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({
+        email:el("email").value.trim(),
+        password:el("password").value
+      })
+    });
+    const d=await r.json();
+    if(!r.ok)throw new Error("تعذر تسجيل الدخول");
+    token=d.access_token;
+    el("password").value="";
+    await load();
+    if(!token)return;
+    el("loginBox").classList.add("hidden");
+    el("dashboard").classList.remove("hidden");
+    clearInterval(timer);
+    timer=setInterval(load,60000);
+  }catch(e){
+    message(e.message);
+  }
+}
+
+function logout(){
+  token="";
+  stocks=[];
+  clearInterval(timer);
+  el("stocks").replaceChildren();
+  el("dashboard").classList.add("hidden");
+  el("loginBox").classList.remove("hidden");
+}
+
+async function load(){
+  try{
+    const r=await fetch(BASE+"/rest/v1/rpc/radar_dashboard_data",{
+      method:"POST",
+      headers:{
+        apikey:KEY,
+        Authorization:"Bearer "+token,
+        "Content-Type":"application/json"
+      },
+      body:"{}",
+      cache:"no-store"
+    });
+    if(!r.ok){
+      logout();
+      throw new Error("تعذر الوصول إلى الرادار");
+    }
+    const d=await r.json();
+    stocks=d.stocks||[];
+    el("stats").textContent=
+      "الأسهم المراقبة: "+stocks.length+
+      " | تحديث العرض: "+
+      new Date().toLocaleTimeString("ar-SA");
+    message("");
+    render();
+  }catch(e){
+    message(e.message);
+  }
+}
+
+function field(parent,label,value){
+  const box=document.createElement("div");
+  const a=document.createElement("div");
+  a.className="label";
+  a.textContent=label;
+  const b=document.createElement("div");
+  b.className="value";
+  b.textContent=value??"—";
+  box.append(a,b);
+  parent.append(box);
+}
+
+function status(v){
+  const labels={
+    unresolved:"غير محسوم",
+    potential:"طرح محتمل",
+    active_confirmed:"طرح نشط مؤكد",
+    closed_confirmed:"طرح منتهٍ مؤكد",
+    no_active_found:"لم يرصد طرح نشط",
+    retest_confirmation_watch:"مراقبة تأكيد الارتكاز",
+    developing_watch:"تحت التطور",
+    early_watch:"مراقبة مبكرة",
+    support_broken:"كسر الدعم",
+    stale_data:"بيانات قديمة",
+    waiting_for_data:"بانتظار البيانات"
+  };
+  return labels[v]||v||"—";
+}
+
+function render(){
+  const container=el("stocks");
+  container.replaceChildren();
+  const search=el("search").value.toUpperCase();
+  const filter=el("filter").value;
+
+  for(const s of stocks){
+    if(!String(s.symbol).includes(search))continue;
+    if(filter==="live"&&s.live_price==null)continue;
+    if(filter==="retest"&&
+       !Object.values(s).includes("retest_confirmation_watch"))continue;
+
+    const card=document.createElement("div");
+    card.className="stock";
+
+    const title=document.createElement("div");
+    title.className="symbol";
+    title.textContent=s.symbol;
+    card.append(title);
+
+    const grid=document.createElement("div");
+    grid.className="grid";
+
+    field(grid,"السعر اللحظي",s.live_price);
+    field(grid,"السعر اليومي",s.price);
+    field(grid,"الدعم",s.support);
+    field(grid,"المقاومة",s.resistance);
+    field(grid,"الهبوط %",s.drop_pct);
+    field(grid,"الارتداد %",s.rebound_pct);
+    field(grid,"التقييم",s.score);
+    field(grid,"المرحلة",status(s.live_stage||s.stage));
+    field(grid,"حالة الطرح",status(s.final_offering_status));
+    field(grid,"الإفصاحات المقروءة",s.documents_reviewed);
+
+    card.append(grid);
+
+    const note=document.createElement("p");
+    note.className="warning";
+    note.textContent="مراقبة فقط — الشرعية والشورت يحتاجان تحققًا يدويًا";
+    card.append(note);
+    container.append(card);
+  }
+}
+</script>
+</body>
+</html>
