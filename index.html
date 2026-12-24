@@ -343,7 +343,7 @@ const limits={
 };
 
 const descriptions={
- home:"أقوى 10 فرص فنية حديثة. لا يتم إكمال العدد إذا لم تتوفر إشارات تستحق الأولوية.",
+ home:"أقوى 10 فرص فنية حديثة وفق تصنيف المحرك: سحب السيولة واستعادة الدعم والفوليوم والثبات على 15 و5 دقائق. الساعة والأربع ساعات للتحليل فقط.",
  retest:"أفضل 20 مرشحاً للتجميع والارتكاز، مرتبة حسب جودة الإشارة وحداثة البيانات.",
  split:"أفضل 15 سهماً رصد النظام تقسيمات لها في الإفصاحات.",
  offering:"أفضل 15 سهماً مرتبطة بإفصاحات الطروحات والتمويل. الطرح النشط للمراقبة فقط.",
@@ -846,10 +846,15 @@ function strong(s){
  return fresh(s) &&
   validSupport(s) &&
   s.priority_stage==="priority_watch" &&
-  Number(s.stable_frames)>=4 &&
   s.final_offering_status!=="active_confirmed" &&
   s.final_offering_status!=="potential" &&
   s.instrument_type==="CS";
+}
+
+function shortFrameCount(s){
+ return ["15m","5m"].filter(f=>
+  Number(s.frame_details?.[f]?.stable_closes)>=3
+ ).length;
 }
 
 function accumulation(s){
@@ -1247,7 +1252,15 @@ function render(){
   metric(grid,"الارتداد",pct(s.rebound_pct),"green");
   metric(grid,"قاع الارتكاز",price(s.main_bottom));
   metric(grid,"تاريخ القاع",day(s.main_bottom_at));
-  metric(grid,"الفريمات الثابتة",String(s.stable_frames??"—"));
+
+  const confirmed=shortFrameCount(s);
+
+  metric(
+   grid,
+   "ثبات 15 و5 دقائق",
+   fresh(s)?confirmed+"/2":"يحتاج تحديث",
+   fresh(s)&&confirmed===2?"green":"gold"
+  );
 
   card.append(grid);
 
@@ -1308,8 +1321,14 @@ function render(){
 
   details.append(node(
    "p",
+   "note",
+   "الأربع ساعات والساعة للتحليل العام، والنصف ساعة لتحديد الدعم، و15 و5 دقائق لتأكيد الثبات. لا يشترط ثبات أربعة فريمات."
+  ));
+
+  details.append(node(
+   "p",
    "muted",
-   "الفريم | الدعم | المقاومة | الثبات"
+   "الفريم | الدعم | المقاومة | الإغلاقات فوق الدعم"
   ));
 
   for(const f of ["4h","1h","30m","15m","5m"]){
@@ -1321,7 +1340,7 @@ function render(){
     f,
     price(x.support),
     price(x.resistance),
-    String(x.stable_closes??"—")
+    x.stable_closes==null?"—":String(x.stable_closes)+"/3"
    ]){
     row.append(node("span","",v));
    }
