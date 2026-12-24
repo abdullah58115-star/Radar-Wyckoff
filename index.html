@@ -4,6 +4,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#090e17">
 <title>Wyckoff Radar</title>
 <style>
 :root{
@@ -194,6 +197,19 @@ summary{
  color:var(--muted);
  margin-bottom:7px
 }
+.remember{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ margin:12px 0;
+ font-size:13px;
+ color:var(--muted)
+}
+.remember input{
+ width:18px;
+ height:18px;
+ accent-color:var(--green)
+}
 </style>
 </head>
 <body>
@@ -206,10 +222,18 @@ summary{
 <button id="exit" class="hidden" onclick="logout()">خروج</button>
 </header>
 
-<section id="loginBox" class="panel">
+<section id="startup" class="panel">
+جاري استعادة جلسة الدخول...
+</section>
+
+<section id="loginBox" class="panel hidden">
 <h2>تسجيل الدخول</h2>
 <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
 <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+<label class="remember">
+<input id="remember" type="checkbox" checked>
+ابقني مسجل الدخول على هذا الجهاز
+</label>
 <button class="primary" id="loginBtn" onclick="login()">دخول</button>
 <button onclick="recover()">نسيت كلمة المرور</button>
 </section>
@@ -281,17 +305,22 @@ summary{
 const BASE="https://hvbzuiirxlunzfrikkem.supabase.co";
 const KEY="sb_publishable_KllrbFITfWfS2ZzRM454yg_nTxRvY0j";
 const SITE="https://abdullah58115-star.github.io/Radar-Wyckoff/";
+const SESSION_KEY="wyckoff_auth_session_v1";
 
 const el=id=>document.getElementById(id);
 
 let token="";
 let refreshToken="";
+let expiresAt=0;
 let recoveryToken="";
 let stocks=[];
 let tab="home";
 let timer=null;
 let loading=false;
 let sessionVersion=0;
+let rememberSession=true;
+let renewing=null;
+let storageFailed=false;
 
 let favorites=new Set();
 
@@ -350,10 +379,108 @@ async function api(path,method,body,access){
    ("HTTP "+r.status)
   );
   e.status=r.status;
+  e.code=d.error_code||d.code||"";
   throw e;
  }
 
  return d;
+}
+
+function clearSavedSession(){
+ try{
+  localStorage.removeItem(SESSION_KEY);
+ }catch{}
+}
+
+function readSavedSession(){
+ try{
+  const s=JSON.parse(
+   localStorage.getItem(SESSION_KEY)||"null"
+  );
+
+  if(!s||
+     typeof s.access_token!=="string"||
+     typeof s.refresh_token!=="string"||
+     !s.refresh_token)
+   return null;
+
+  return s;
+
+ }catch{
+  return null;
+ }
+}
+
+function persistSession(){
+ if(!rememberSession){
+  clearSavedSession();
+  return;
+ }
+
+ try{
+  localStorage.setItem(
+   SESSION_KEY,
+   JSON.stringify({
+    access_token:token,
+    refresh_token:refreshToken,
+    expires_at:expiresAt
+   })
+  );
+  storageFailed=false;
+
+ }catch{
+  storageFailed=true;
+ }
+}
+
+function acceptSession(d){
+ if(!d.access_token)
+  throw new Error("تعذر إنشاء جلسة الدخول");
+
+ token=d.access_token;
+ refreshToken=d.refresh_token||refreshToken;
+
+ expiresAt=Number(d.expires_at)||
+  Math.floor(Date.now()/1000)+
+  Number(d.expires_in||3600);
+
+ persistSession();
+}
+
+function openDashboard(){
+ show("startup",false);
+ show("loginBox",false);
+ show("resetBox",false);
+ show("dashboard",true);
+ show("exit",true);
+
+ clearInterval(timer);
+ timer=setInterval(load,60000);
+
+ load();
+}
+
+function resetLocalSession(){
+ sessionVersion++;
+
+ token="";
+ refreshToken="";
+ expiresAt=0;
+ stocks=[];
+ loading=false;
+ renewing=null;
+
+ clearInterval(timer);
+ clearSavedSession();
+
+ el("stocks").replaceChildren();
+ el("refreshBtn").disabled=false;
+
+ show("startup",false);
+ show("dashboard",false);
+ show("exit",false);
+ show("resetBox",false);
+ show("loginBox",true);
 }
 
 async function login(){
@@ -373,43 +500,169 @@ async function login(){
    {email,password}
   );
 
-  token=d.access_token;
-  refreshToken=d.refresh_token||"";
   sessionVersion++;
+  rememberSession=el("remember").checked;
+  refreshToken="";
+
+  acceptSession(d);
 
   el("password").value="";
+  msg("");
 
-  show("loginBox",false);
-  show("dashboard",true);
-  show("exit",true);
-
-  await load();
-
-  clearInterval(timer);
-  timer=setInterval(load,60000);
+  openDashboard();
 
  }catch(e){
   msg(e.message);
+
  }finally{
   el("loginBtn").disabled=false;
  }
 }
 
 async function renewSession(version){
- if(!refreshToken)
-  throw new Error("انتهت الجلسة. سجل دخولك من جديد.");
-
- const d=await api(
-  "/auth/v1/token?grant_type=refresh_token",
-  "POST",
-  {refresh_token:refreshToken}
- );
-
  if(version!==sessionVersion)
   throw new Error("انتهت الجلسة");
 
- token=d.access_token;
- refreshToken=d.refresh_token||refreshToken;
+ if(renewing)return renewing;
+
+ const operation=async()=>{
+
+  if(version!==sessionVersion)
+   throw new Error("انتهت الجلسة");
+
+  const saved=rememberSession?
+   readSavedSession():null;
+
+  if(saved&&
+     saved.refresh_token!==refreshToken&&
+     Number(saved.expires_at)>
+      Math.floor(Date.now()/1000)+60){
+
+   token=saved.access_token;
+   refreshToken=saved.refresh_token;
+   expiresAt=Number(saved.expires_at);
+   return;
+  }
+
+  if(saved&&saved.refresh_token!==refreshToken){
+   refreshToken=saved.refresh_token;
+  }
+
+  if(!refreshToken){
+   const e=new Error("انتهت الجلسة");
+   e.status=401;
+   throw e;
+  }
+
+  const d=await api(
+   "/auth/v1/token?grant_type=refresh_token",
+   "POST",
+   {refresh_token:refreshToken}
+  );
+
+  if(version!==sessionVersion)
+   throw new Error("انتهت الجلسة");
+
+  acceptSession(d);
+ };
+
+ const task=(async()=>{
+  if(navigator.locks&&rememberSession){
+   return navigator.locks.request(
+    SESSION_KEY,
+    operation
+   );
+  }
+
+  return operation();
+ })();
+
+ renewing=task;
+
+ try{
+  await task;
+
+ }finally{
+  if(renewing===task)renewing=null;
+ }
+}
+
+function invalidSession(e){
+ return [400,401,403].includes(e.status);
+}
+
+async function restoreSession(){
+ const saved=readSavedSession();
+
+ if(!saved){
+  show("startup",false);
+  show("loginBox",true);
+  return;
+ }
+
+ rememberSession=true;
+ token=saved.access_token;
+ refreshToken=saved.refresh_token;
+ expiresAt=Number(saved.expires_at)||0;
+
+ const version=++sessionVersion;
+
+ try{
+  if(!token||
+     expiresAt<=Math.floor(Date.now()/1000)+60){
+
+   await renewSession(version);
+  }
+
+  if(version!==sessionVersion)return;
+
+  msg("");
+  openDashboard();
+
+ }catch(e){
+
+  if(version!==sessionVersion)return;
+
+  if(invalidSession(e)){
+   resetLocalSession();
+   msg("انتهت الجلسة. سجل دخولك مرة أخرى.");
+
+  }else{
+   show("startup",false);
+   show("loginBox",false);
+   show("dashboard",false);
+
+   msg("تعذر استعادة الجلسة بسبب الاتصال.");
+
+   const box=el("startup");
+   box.replaceChildren();
+
+   const retry=node(
+    "button",
+    "primary",
+    "إعادة المحاولة"
+   );
+
+   retry.onclick=()=>{
+    box.textContent="جاري استعادة الجلسة...";
+    restoreSession();
+   };
+
+   const manual=node(
+    "button",
+    "",
+    "تسجيل الدخول يدوياً"
+   );
+
+   manual.onclick=()=>{
+    resetLocalSession();
+    msg("");
+   };
+
+   box.append(retry,manual);
+   show("startup",true);
+  }
+ }
 }
 
 async function recover(){
@@ -456,8 +709,7 @@ async function savePassword(){
   el("newPassword").value="";
   el("confirmPassword").value="";
 
-  show("resetBox",false);
-  show("loginBox",true);
+  resetLocalSession();
 
   msg("تم تغيير كلمة المرور. سجل دخولك الآن.");
 
@@ -466,27 +718,15 @@ async function savePassword(){
  }
 }
 
-function logout(){
+async function logout(){
  const old=token;
 
- sessionVersion++;
- token="";
- refreshToken="";
- stocks=[];
- loading=false;
-
- clearInterval(timer);
- el("stocks").replaceChildren();
-
- show("dashboard",false);
- show("exit",false);
- show("loginBox",true);
-
+ resetLocalSession();
  msg("");
 
  if(old){
   api(
-   "/auth/v1/logout",
+   "/auth/v1/logout?scope=local",
    "POST",
    undefined,
    old
@@ -498,17 +738,32 @@ function checkRecovery(){
  const p=new URLSearchParams(location.hash.slice(1));
 
  if(p.get("type")==="recovery"&&p.get("access_token")){
+
+  resetLocalSession();
+
   recoveryToken=p.get("access_token");
 
   history.replaceState(null,"",location.pathname);
 
+  show("startup",false);
   show("loginBox",false);
   show("resetBox",true);
 
+  return true;
+
  }else if(p.get("error")){
+
   history.replaceState(null,"",location.pathname);
+
+  show("startup",false);
+  show("loginBox",true);
+
   msg("رابط الاستعادة غير صالح");
+
+  return true;
  }
+
+ return false;
 }
 
 function date(v){
@@ -696,6 +951,22 @@ async function load(){
  el("refreshBtn").disabled=true;
 
  try{
+
+  if(expiresAt<=Math.floor(Date.now()/1000)+60){
+   try{
+    await renewSession(version);
+   }catch(e){
+    if(invalidSession(e)&&version===sessionVersion){
+     resetLocalSession();
+     msg("انتهت الجلسة. سجل دخولك مرة أخرى.");
+     return;
+    }
+    throw e;
+   }
+  }
+
+  if(version!==sessionVersion)return;
+
   let d;
 
   try{
@@ -707,9 +978,24 @@ async function load(){
    );
 
   }catch(e){
+
    if(e.status!==401)throw e;
 
-   await renewSession(version);
+   try{
+    await renewSession(version);
+
+   }catch(err){
+
+    if(invalidSession(err)&&version===sessionVersion){
+     resetLocalSession();
+     msg("انتهت الجلسة. سجل دخولك مرة أخرى.");
+     return;
+    }
+
+    throw err;
+   }
+
+   if(version!==sessionVersion)return;
 
    d=await api(
     "/rest/v1/rpc/radar_dashboard_data",
@@ -726,12 +1012,25 @@ async function load(){
   el("syncTime").textContent=
    "آخر جلب للقائمة: "+date(d.updated_at);
 
-  msg("");
+  msg(storageFailed?
+   "تعذر حفظ الجلسة على هذا الجهاز.":
+   ""
+  );
+
   render();
 
  }catch(e){
-  if(version===sessionVersion)
-   msg("تعذر تحديث البيانات: "+e.message);
+
+  if(version===sessionVersion){
+
+   if(e.status===401||e.status===403){
+    resetLocalSession();
+    msg("تعذر التحقق من الجلسة. سجل دخولك مرة أخرى.");
+
+   }else{
+    msg("تعذر تحديث البيانات: "+e.message);
+   }
+  }
 
  }finally{
   if(version===sessionVersion){
@@ -1062,7 +1361,47 @@ function render(){
  }
 }
 
-checkRecovery();
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible"&&token){
+  load();
+ }
+});
+
+window.addEventListener("online",()=>{
+ if(token&&!el("dashboard").classList.contains("hidden")){
+  load();
+ }
+});
+
+window.addEventListener("storage",e=>{
+ if(e.key!==SESSION_KEY||!rememberSession)return;
+
+ if(!e.newValue&&token){
+  resetLocalSession();
+  msg("تم تسجيل الخروج.");
+  return;
+ }
+
+ if(e.newValue&&token&&!renewing){
+  const saved=readSavedSession();
+
+  if(saved){
+   token=saved.access_token;
+   refreshToken=saved.refresh_token;
+   expiresAt=Number(saved.expires_at)||0;
+  }
+ }
+});
+
+el("password").addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!el("loginBtn").disabled){
+  login();
+ }
+});
+
+if(!checkRecovery()){
+ restoreSession();
+}
 </script>
 </body>
 </html>
