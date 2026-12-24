@@ -7,30 +7,41 @@
 <title>Wyckoff Radar</title>
 <style>
 *{box-sizing:border-box}
-body{background:#0b111b;color:#e5edf7;font-family:Arial;margin:0;padding:16px}
+body{background:#0b111b;color:#e5edf7;font-family:Arial,sans-serif;padding:16px;margin:0}
 h1{color:#60d9b1;font-size:26px}
-.panel,.stock{background:#151f2d;border:1px solid #29384b;border-radius:14px;padding:16px;margin:12px 0}
-input,button,select{width:100%;font-size:16px;padding:12px;border-radius:9px;margin:5px 0;border:1px solid #35465a}
+.panel,.stock{background:#151f2d;border:1px solid #304052;border-radius:14px;padding:16px;margin:16px 0}
+input,button,select{width:100%;font-size:16px;padding:14px;border:1px solid #405064;border-radius:9px;margin:6px 0}
 input,select{background:#0b111b;color:white}
-button{background:#60d9b1;color:#071710;font-weight:bold}
+button{background:#60d9b1;color:#071710;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .label{color:#9aaabd;font-size:13px}
-.value{font-size:18px;margin-top:5px}
+.value{font-size:18px;margin-top:5px;overflow-wrap:anywhere}
 .symbol{font-size:24px;font-weight:bold;color:#60d9b1;margin-bottom:16px}
 .hidden{display:none}
 small{color:#9aaabd}
 .warning{color:#f5c477;font-size:13px}
+#message{color:#f5c477;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
+
 <h1>WYCKOFF RADAR</h1>
 <small>الرادار الخاص | التجميع والثبات فوق الدعم</small>
 
 <div id="loginBox" class="panel">
 <h2>تسجيل الدخول</h2>
-<input id="email" type="email" placeholder="البريد الإلكتروني">
-<input id="password" type="password" placeholder="كلمة المرور">
-<button onclick="login()">دخول</button>
+<input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+<input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+<button id="loginButton" onclick="login()">دخول</button>
+<button onclick="recover()">نسيت كلمة المرور</button>
+</div>
+
+<div id="resetBox" class="panel hidden">
+<h2>تغيير كلمة المرور</h2>
+<input id="newPassword" type="password" placeholder="كلمة المرور الجديدة" autocomplete="new-password">
+<input id="confirmPassword" type="password" placeholder="تأكيد كلمة المرور الجديدة" autocomplete="new-password">
+<button onclick="savePassword()">حفظ كلمة المرور</button>
 </div>
 
 <p id="message"></p>
@@ -39,7 +50,7 @@ small{color:#9aaabd}
 <div class="panel">
 <p id="stats"></p>
 <button onclick="load()">تحديث البيانات</button>
-<input id="search" placeholder="البحث برمز السهم" oninput="render()">
+<input id="search" placeholder="بحث برمز السهم" oninput="render()">
 <select id="filter" onchange="render()">
 <option value="all">جميع الأسهم</option>
 <option value="live">أسهم لها بيانات لحظية</option>
@@ -53,76 +64,216 @@ small{color:#9aaabd}
 <script>
 const BASE="https://hvbzuiirxlunzfrikkem.supabase.co";
 const KEY="sb_publishable_K1lrbFITfWfS2ZzRM454yg_nTxRvYOj";
+const SITE="https://abdullah58115-star.github.io/Radar-Wyckoff/";
+
 let token="";
+let recoveryToken="";
 let stocks=[];
 let timer=null;
+
 const el=id=>document.getElementById(id);
 
 function message(t){
   el("message").textContent=t;
 }
 
+function headers(access){
+  const h={
+    apikey:KEY,
+    "Content-Type":"application/json"
+  };
+  if(access) h.Authorization="Bearer "+access;
+  return h;
+}
+
 async function login(){
+  const email=el("email").value.trim();
+  const password=el("password").value;
+
+  if(!email||!password){
+    message("أدخل البريد وكلمة المرور");
+    return;
+  }
+
+  el("loginButton").disabled=true;
+  message("جاري تسجيل الدخول...");
+
   try{
     const r=await fetch(BASE+"/auth/v1/token?grant_type=password",{
       method:"POST",
-      headers:{
-        apikey:KEY,
-        "Content-Type":"application/json"
-      },
-      body:JSON.stringify({
-        email:el("email").value.trim(),
-        password:el("password").value
-      })
+      headers:headers(),
+      body:JSON.stringify({email,password})
     });
+
     const d=await r.json();
-    if(!r.ok)throw new Error("تعذر تسجيل الدخول");
+
+    if(!r.ok){
+      throw new Error("تعذر تسجيل الدخول: "+(d.msg||d.message||d.error_description||r.status));
+    }
+
     token=d.access_token;
     el("password").value="";
-    await load();
-    if(!token)return;
     el("loginBox").classList.add("hidden");
     el("dashboard").classList.remove("hidden");
+
+    await load();
+
     clearInterval(timer);
-    timer=setInterval(load,60000);
+    if(token) timer=setInterval(load,60000);
+
+  }catch(e){
+    message(e.message);
+  }finally{
+    el("loginButton").disabled=false;
+  }
+}
+
+async function recover(){
+  const email=el("email").value.trim();
+
+  if(!email){
+    message("اكتب بريدك الإلكتروني أولاً");
+    return;
+  }
+
+  message("جاري إرسال رابط الاستعادة...");
+
+  try{
+    const r=await fetch(
+      BASE+"/auth/v1/recover?redirect_to="+encodeURIComponent(SITE),
+      {
+        method:"POST",
+        headers:headers(),
+        body:JSON.stringify({email})
+      }
+    );
+
+    const d=await r.json().catch(()=>({}));
+
+    if(!r.ok){
+      throw new Error(d.msg||d.message||"تعذر إرسال الرابط");
+    }
+
+    message("تم طلب رابط الاستعادة، تحقق من بريدك الإلكتروني");
+
   }catch(e){
     message(e.message);
   }
 }
 
+async function savePassword(){
+  const password=el("newPassword").value;
+  const confirm=el("confirmPassword").value;
+
+  if(password.length<12){
+    message("اختر كلمة مرور من 12 خانة على الأقل");
+    return;
+  }
+
+  if(password!==confirm){
+    message("كلمتا المرور غير متطابقتين");
+    return;
+  }
+
+  if(!recoveryToken){
+    message("اطلب رابط استعادة جديد");
+    return;
+  }
+
+  try{
+    const r=await fetch(BASE+"/auth/v1/user",{
+      method:"PUT",
+      headers:headers(recoveryToken),
+      body:JSON.stringify({password})
+    });
+
+    const d=await r.json().catch(()=>({}));
+
+    if(!r.ok){
+      throw new Error(d.msg||d.message||"تعذر تغيير كلمة المرور");
+    }
+
+    recoveryToken="";
+    el("newPassword").value="";
+    el("confirmPassword").value="";
+    el("resetBox").classList.add("hidden");
+    el("loginBox").classList.remove("hidden");
+
+    message("تم تغيير كلمة المرور بنجاح. سجل دخولك الآن.");
+
+  }catch(e){
+    message(e.message);
+  }
+}
+
+function checkRecovery(){
+  const p=new URLSearchParams(location.hash.slice(1));
+
+  if(p.get("type")==="recovery"&&p.get("access_token")){
+    recoveryToken=p.get("access_token");
+    history.replaceState(null,"",location.pathname);
+    el("loginBox").classList.add("hidden");
+    el("dashboard").classList.add("hidden");
+    el("resetBox").classList.remove("hidden");
+    message("اختر كلمة مرور جديدة");
+  }else if(p.get("error")){
+    history.replaceState(null,"",location.pathname);
+    message("رابط الاستعادة غير صالح. اطلب رابطاً جديداً.");
+  }
+}
+
 function logout(){
+  const oldToken=token;
   token="";
   stocks=[];
   clearInterval(timer);
   el("stocks").replaceChildren();
   el("dashboard").classList.add("hidden");
   el("loginBox").classList.remove("hidden");
+  message("");
+
+  if(oldToken){
+    fetch(BASE+"/auth/v1/logout",{
+      method:"POST",
+      headers:headers(oldToken)
+    }).catch(()=>{});
+  }
 }
 
 async function load(){
+  if(!token)return;
+
   try{
     const r=await fetch(BASE+"/rest/v1/rpc/radar_dashboard_data",{
       method:"POST",
-      headers:{
-        apikey:KEY,
-        Authorization:"Bearer "+token,
-        "Content-Type":"application/json"
-      },
+      headers:headers(token),
       body:"{}",
       cache:"no-store"
     });
-    if(!r.ok){
+
+    if(r.status===401||r.status===403){
       logout();
-      throw new Error("تعذر الوصول إلى الرادار");
+      throw new Error("انتهت الجلسة أو لا توجد صلاحية للوصول");
     }
+
+    if(!r.ok){
+      throw new Error("تعذر تحميل بيانات الرادار: "+r.status);
+    }
+
     const d=await r.json();
-    stocks=d.stocks||[];
+
+    if(!token)return;
+
+    stocks=Array.isArray(d.stocks)?d.stocks:[];
+
     el("stats").textContent=
       "الأسهم المراقبة: "+stocks.length+
       " | تحديث العرض: "+
       new Date().toLocaleTimeString("ar-SA");
+
     message("");
     render();
+
   }catch(e){
     message(e.message);
   }
@@ -130,12 +281,15 @@ async function load(){
 
 function field(parent,label,value){
   const box=document.createElement("div");
+
   const a=document.createElement("div");
   a.className="label";
   a.textContent=label;
+
   const b=document.createElement("div");
   b.className="value";
   b.textContent=value??"—";
+
   box.append(a,b);
   parent.append(box);
 }
@@ -143,9 +297,10 @@ function field(parent,label,value){
 function status(v){
   const labels={
     unresolved:"غير محسوم",
+    unverified:"غير متحقق",
     potential:"طرح محتمل",
     active_confirmed:"طرح نشط مؤكد",
-    closed_confirmed:"طرح منتهٍ مؤكد",
+    closed_confirmed:"طرح منته مؤكد",
     no_active_found:"لم يرصد طرح نشط",
     retest_confirmation_watch:"مراقبة تأكيد الارتكاز",
     developing_watch:"تحت التطور",
@@ -154,20 +309,25 @@ function status(v){
     stale_data:"بيانات قديمة",
     waiting_for_data:"بانتظار البيانات"
   };
+
   return labels[v]||v||"—";
 }
 
 function render(){
   const container=el("stocks");
   container.replaceChildren();
-  const search=el("search").value.toUpperCase();
+
+  const search=el("search").value.trim().toUpperCase();
   const filter=el("filter").value;
 
   for(const s of stocks){
+
     if(!String(s.symbol).includes(search))continue;
+
     if(filter==="live"&&s.live_price==null)continue;
+
     if(filter==="retest"&&
-       !Object.values(s).includes("retest_confirmation_watch"))continue;
+      !Object.values(s).includes("retest_confirmation_watch"))continue;
 
     const card=document.createElement("div");
     card.className="stock";
@@ -184,22 +344,30 @@ function render(){
     field(grid,"السعر اليومي",s.price);
     field(grid,"الدعم",s.support);
     field(grid,"المقاومة",s.resistance);
+    field(grid,"دعم 30 دقيقة",s.support_30m??s.local_support_30m);
     field(grid,"الهبوط %",s.drop_pct);
     field(grid,"الارتداد %",s.rebound_pct);
     field(grid,"التقييم",s.score);
-    field(grid,"المرحلة",status(s.live_stage||s.stage));
-    field(grid,"حالة الطرح",status(s.final_offering_status));
-    field(grid,"الإفصاحات المقروءة",s.documents_reviewed);
+    field(grid,"المرحلة",status(s.live_stage??s.stage));
+    field(grid,"حالة الطرح",status(s.final_offering_status??s.offering_status));
+    field(grid,"الإفصاحات المقروءة",s.documents_read);
 
     card.append(grid);
 
     const note=document.createElement("p");
     note.className="warning";
-    note.textContent="مراقبة فقط — الشرعية والشورت يحتاجان تحققًا يدويًا";
+    note.textContent="الشرعية والشورت يحتاجان تحققاً يدوياً";
     card.append(note);
+
     container.append(card);
   }
+
+  if(!container.children.length){
+    container.textContent="لا توجد أسهم مطابقة للفلتر";
+  }
 }
+
+checkRecovery();
 </script>
 </body>
 </html>
