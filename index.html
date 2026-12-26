@@ -45,7 +45,7 @@ small,.muted{color:var(--muted);font-size:12px}
  padding:14px;
  margin:10px 0
 }
-input,select,button,a.link{
+input,select,button{
  font:inherit;
  color:inherit;
  background:#162132;
@@ -93,7 +93,6 @@ nav{
  display:grid;
  grid-template-columns:repeat(4,minmax(0,1fr));
  gap:5px;
- overflow:visible;
  position:sticky;
  top:0;
  background:var(--bg);
@@ -107,8 +106,7 @@ nav button{
  min-width:0
 }
 nav button[data-tab="fav"]{color:var(--gold)}
-nav button.active{color:var(--green)}
-nav .active{
+nav button.active{
  border-color:var(--green);
  color:var(--green)
 }
@@ -137,17 +135,6 @@ nav .active{
 .foot{
  border-top:1px solid var(--line);
  padding-top:10px
-}
-.links{
- display:flex;
- flex-wrap:wrap;
- gap:6px;
- margin:10px 0
-}
-a.link{
- text-decoration:none;
- color:#83b9ff;
- font-size:12px
 }
 summary{
  color:#83b9ff;
@@ -285,7 +272,6 @@ summary{
 
 <p class="note">
 المراقبة الفنية فقط.
-تحقق يدوياً من الشرعية والفري فلوت والشورت والطرح قبل الدخول.
 بيانات IEX المجانية لا تشمل كامل السوق.
 </p>
 
@@ -826,8 +812,7 @@ const above=s=>
  Number(s.live_price)>=Number(s.support);
 
 const spring=s=>
- s.stage==="spring_reclaim_watch"||
- s.details?.pattern==="spring_reclaim_watch";
+ s.sequence_status==="sweep_reclaimed";
 
 function frameOK(s,f,m){
 
@@ -864,8 +849,7 @@ const dist=s=>
  ):null;
 
 const accumulation=s=>
- !spring(s)&&
- s.stage==="accumulation_watch"&&
+ s.sequence_status==="retest_held"&&
  Number(s.rebound_pct)>=15&&
  s.live_stage==="retest_confirmation_watch"&&
  fresh(s)&&
@@ -914,9 +898,28 @@ function emaState(s){
 
 function splitState(s){
 
- return s.split_detected?
-  "إشارة تقسيم مرصودة — النوع والموعد غير متحققين":
-  "حالة التقسيم غير متحققة";
+ if(s.split_status==="vote_scheduled")
+  return "تصويت على التقسيم"+
+   (s.split_vote_date?
+    " بتاريخ "+s.split_vote_date:"");
+
+ if(s.split_status==="announced")
+  return "تقسيم قادم"+
+   (s.split_date?
+    " بتاريخ "+s.split_date:"");
+
+ if(s.split_status==="completed")
+  return "تم التقسيم"+
+   (s.split_date?
+    " بتاريخ "+s.split_date:"");
+
+ if(s.split_status==="approved")
+  return "تقسيم معتمد دون موعد";
+
+ if(s.split_status==="none_found")
+  return "لا يوجد تقسيم معلن";
+
+ return "التقسيم: لم يتم التحقق";
 }
 
 const labels={
@@ -928,13 +931,13 @@ const labels={
  closed_confirmed:"طرح منته مؤكد",
  no_active_found:"لم يرصد طرح نشط",
 
- manual_check:"تحقق يدوي",
+ manual_check:"غير متحقق",
  watch_only:"مراقبة فقط",
 
  CS:"سهم عادي",
  ETF:"صندوق",
 
- spring_reclaim_watch:"سحب سيولة مرصود",
+ spring_reclaim_watch:"سحب سيولة محتمل",
  accumulation_watch:"تجميع",
  early_watch:"مراقبة مبكرة",
  developing_watch:"فرصة تتشكل",
@@ -959,9 +962,9 @@ const tabs={
 
 const desc={
 
- retest:"ارتداد وإعادة اختبار وثبات مرصود وفق بيانات المحرك؛ دون سحب سيولة مرصود.",
+ retest:"ارتداد وإعادة اختبار وثبات فوق الدعم.",
 
- ready:"سحب سيولة واستعادة الدعم وثبات حديث وفق إشارات المحرك. مراقبة فنية.",
+ ready:"سحب سيولة واستعادة الدعم وثبات حديث على 15 و5 دقائق.",
 
  fav:"قائمة مراقبتك الخاصة.",
 
@@ -1007,17 +1010,6 @@ function toggleFav(s){
  }catch{}
 
  render();
-}
-
-function link(t,url){
-
- const a=node("a","link",t);
-
- a.href=url;
- a.target="_blank";
- a.rel="noopener noreferrer";
-
- return a;
 }
 
 function render(){
@@ -1250,8 +1242,12 @@ function render(){
   metric(
    g,
    "سحب السيولة",
-   spring(s)?"مرصود":"غير مؤكد",
-   spring(s)?"green":""
+   ready(s)?
+    "تم سحب السيولة":
+    spring(s)?
+     "سحب سابق — يحتاج تأكيد":
+     "غير مؤكد",
+   ready(s)?"green":""
   );
 
   metric(
@@ -1266,39 +1262,6 @@ function render(){
   );
 
   card.append(g);
-
-  const links=node("div","links");
-
-  const sym=encodeURIComponent(s.symbol);
-
-  links.append(
-
-   link(
-    "Webull • الفري فلوت",
-    "https://www.webull.com/quote?symbol="+sym
-   ),
-
-   link(
-    "ChartExchange • الشورت والاقتراض",
-    "https://chartexchange.com/symbol/nasdaq-"+sym.toLowerCase()+"/short-interest/"
-   ),
-
-   link(
-    "TradingView • الشارت",
-    "https://www.tradingview.com/chart/?symbol="+sym
-   )
-  );
-
-  card.append(
-
-   links,
-
-   node(
-    "p",
-    "note",
-    "الفري فلوت والشورت والاقتراض: تحقق يدوي. المسافة عن الدعم تستخدم الإغلاق اليومي عند قدم السعر اللحظي."
-   )
-  );
 
   const foot=node("div","row foot");
 
@@ -1351,7 +1314,13 @@ function render(){
 
    ["تاريخ الإفصاح",s.latest_offering_date??"—"],
 
-   ["التقسيم",splitState(s)]
+   ["التقسيم",splitState(s)],
+
+   ["قاع سحب السيولة",price(s.sweep_low)],
+
+   ["وقت سحب السيولة",date(s.sweep_at)],
+
+   ["وقت إعادة الاختبار",date(s.retest_at)]
 
   ]){
 
@@ -1371,7 +1340,7 @@ function render(){
    node(
     "p",
     "note",
-    "4 ساعات وساعة للسياق، 30 دقيقة للدعم، و15 و5 دقائق للتأكيد. الإغلاقات محسوبة فوق الدعم الرئيسي."
+    "4 ساعات وساعة للسياق، 30 دقيقة للدعم، و15 و5 دقائق للتأكيد."
    )
   );
 
@@ -1423,7 +1392,7 @@ function render(){
    node(
     "p",
     "note",
-    "القاع هو قاع الارتكاز اليومي، وليس بالضرورة أدنى سعر لسحب السيولة. الدخول والوقف والأهداف غير معتمدة."
+    "القاع هو قاع الارتكاز اليومي. الدخول والوقف والأهداف غير معتمدة."
    )
   );
 
