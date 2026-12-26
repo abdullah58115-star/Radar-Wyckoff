@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -123,6 +124,7 @@ nav button.active{
  font-size:23px
 }
 .ready{border-right:4px solid var(--green)}
+.accumulating{border-right:4px solid var(--gold)}
 .broken{border-right:4px solid var(--red)}
 .tag{
  display:inline-block;
@@ -435,7 +437,11 @@ function openDashboard(){
  show("exit",true);
 
  clearInterval(timer);
- timer=setInterval(load,60000);
+
+ timer=setInterval(()=>{
+  render();
+  load();
+ },60000);
 
  load();
 }
@@ -723,6 +729,7 @@ async function load(){
     msg("سجل الدخول مجدداً");
 
    }else{
+    render();
     msg("تعذر التحديث: "+e.message);
    }
   }
@@ -805,14 +812,66 @@ function recent(v,m){
 
 const fresh=s=>recent(s.last_update,25);
 
+function latestKnown(s){
+
+ const liveTime=Date.parse(s.last_update);
+ const dailyTime=Date.parse(s.observed_at);
+
+ if(
+  num(s.live_price)&&
+  Number.isFinite(liveTime)&&
+  (
+   !num(s.price)||
+   !Number.isFinite(dailyTime)||
+   liveTime>=dailyTime
+  )
+ ){
+
+  return {
+   value:Number(s.live_price),
+   time:s.last_update,
+   source:"intraday"
+  };
+ }
+
+ return {
+  value:num(s.price)?Number(s.price):null,
+  time:s.observed_at,
+  source:"daily"
+ };
+}
+
 const above=s=>
  num(s.live_price)&&
  num(s.support)&&
  Number(s.support)>0&&
  Number(s.live_price)>=Number(s.support);
 
+function knownAbove(s){
+
+ const p=latestKnown(s).value;
+
+ return num(p)&&
+  num(s.support)&&
+  Number(s.support)>0&&
+  p>=Number(s.support);
+}
+
+function knownBroken(s){
+
+ const p=latestKnown(s).value;
+
+ return num(p)&&
+  num(s.support)&&
+  Number(s.support)>0&&
+  p<Number(s.support);
+}
+
 const spring=s=>
  s.sequence_status==="sweep_reclaimed";
+
+const retested=s=>
+ s.sequence_status==="retest_held";
 
 function frameOK(s,f,m){
 
@@ -822,18 +881,44 @@ function frameOK(s,f,m){
   recent(x?.last_bar,m);
 }
 
-function ready(s){
+function setupOK(s){
+
+ return s.instrument_type==="CS"&&
+  Number(s.drop_pct)>=30&&
+  Number(s.rebound_pct)>=15&&
+  num(s.support)&&
+  Number(s.support)>0;
+}
+
+function liveConfirmed(s){
 
  return fresh(s)&&
   above(s)&&
-  spring(s)&&
+  knownAbove(s)&&
   s.live_stage==="retest_confirmation_watch"&&
   num(s.support_30m)&&
   recent(s.frame_details?.["30m"]?.last_bar,65)&&
   frameOK(s,"15m",35)&&
-  frameOK(s,"5m",25)&&
-  s.final_offering_status!=="active_confirmed"&&
-  s.instrument_type==="CS";
+  frameOK(s,"5m",25);
+}
+
+function ready(s){
+
+ return setupOK(s)&&
+  spring(s)&&
+  liveConfirmed(s)&&
+  s.final_offering_status!=="active_confirmed";
+}
+
+function accumulation(s){
+
+ if(!setupOK(s))
+  return false;
+
+ if(ready(s)||!knownAbove(s))
+  return false;
+
+ return retested(s)||spring(s);
 }
 
 const score=s=>
@@ -842,28 +927,45 @@ const score=s=>
 const dist=s=>
  num(s.support)&&
  Number(s.support)>0&&
- num(fresh(s)?s.live_price:s.price)?
+ num(latestKnown(s).value)?
  100*(
-  Number(fresh(s)?s.live_price:s.price)/
+  latestKnown(s).value/
   Number(s.support)-1
  ):null;
 
-const accumulation=s=>
- s.sequence_status==="retest_held"&&
- Number(s.rebound_pct)>=15&&
- s.live_stage==="retest_confirmation_watch"&&
- fresh(s)&&
- above(s)&&
- frameOK(s,"15m",35)&&
- frameOK(s,"5m",25)&&
- recent(s.frame_details?.["30m"]?.last_bar,65)&&
- num(s.support_30m)&&
- s.instrument_type==="CS";
+function statusText(s){
+
+ if(ready(s))
+  return "جاهز للمراقبة";
+
+ if(knownBroken(s))
+  return fresh(s)?
+   "كسر الدعم":
+   "آخر سعر تحت الدعم";
+
+ if(accumulation(s)){
+
+  if(s.final_offering_status==="active_confirmed")
+   return "تجميع — طرح نشط / مراقبة فقط";
+
+  if(spring(s))
+   return "سحب سابق — ينتظر التأكيد";
+
+  if(liveConfirmed(s))
+   return "تجميع وثبات حديث";
+
+  return "تجميع سابق — يحتاج تحديث";
+ }
+
+ if(!fresh(s))
+  return "يحتاج تحديث";
+
+ return "مراقبة فنية";
+}
 
 function emaState(s){
 
- const p=fresh(s)?s.live_price:s.price;
-
+ const p=latestKnown(s).value;
  const periods=[20,30,50];
 
  if(!num(p)||
@@ -962,9 +1064,9 @@ const tabs={
 
 const desc={
 
- retest:"ارتداد وإعادة اختبار وثبات فوق الدعم.",
+ retest:"فرص إعادة الاختبار والثبات السابقة والحالية، ما دام آخر سعر معروف فوق الدعم. تشمل الفرص التي تحتاج تأكيداً جديداً، وتبقى ظاهرة عند إغلاق السوق.",
 
- ready:"سحب سيولة واستعادة الدعم وثبات حديث على 15 و5 دقائق.",
+ ready:"سحب سيولة واستعادة الدعم وثبات حديث على 15 و5 دقائق. لا تظهر الفرص القديمة كجاهزة.",
 
  fav:"قائمة مراقبتك الخاصة.",
 
@@ -1022,9 +1124,26 @@ function render(){
    .map(x=>x.closest("article").dataset.symbol)
  );
 
- el("tabs").querySelectorAll("button").forEach(b=>
-  b.classList.toggle("active",b.dataset.tab===tab)
- );
+ el("tabs").querySelectorAll("button").forEach(b=>{
+
+  b.classList.toggle(
+   "active",
+   b.dataset.tab===tab
+  );
+
+  const k=b.dataset.tab;
+
+  if(k==="retest")
+   b.textContent="التجميع ("+
+    stocks.filter(accumulation).length+")";
+
+  else if(k==="ready")
+   b.textContent="الجاهز ("+
+    stocks.filter(ready).length+")";
+
+  else
+   b.textContent=tabs[k];
+ });
 
  el("total").textContent=stocks.length;
 
@@ -1058,12 +1177,17 @@ function render(){
    return (Date.parse(b.last_update)||0)-
           (Date.parse(a.last_update)||0);
 
-  if(sort==="distance")
-   return Math.abs(dist(a)??Infinity)-
-          Math.abs(dist(b)??Infinity);
+  if(sort==="distance"){
+
+   const da=Math.abs(dist(a)??Infinity);
+   const db=Math.abs(dist(b)??Infinity);
+
+   return da===db?score(b)-score(a):da-db;
+  }
 
   return Number(ready(b))-Number(ready(a))||
          Number(accumulation(b))-Number(accumulation(a))||
+         Number(liveConfirmed(b))-Number(liveConfirmed(a))||
          Number(fresh(b))-Number(fresh(a))||
          score(b)-score(a);
  });
@@ -1082,15 +1206,16 @@ function render(){
 
  for(const [i,s] of list.entries()){
 
-  const broken=
-   fresh(s)&&
-   num(s.support)&&
-   num(s.live_price)&&
-   !above(s);
+  const broken=knownBroken(s);
+  const isReady=ready(s);
+  const isAccumulation=accumulation(s);
+  const known=latestKnown(s);
 
   const card=node(
    "article",
-   ready(s)?"ready":broken?"broken":""
+   isReady?"ready":
+   broken?"broken":
+   isAccumulation?"accumulating":""
   );
 
   card.dataset.symbol=s.symbol;
@@ -1119,14 +1244,16 @@ function render(){
    node(
     "div",
     "price",
-    price(fresh(s)?s.live_price:s.price)
+    price(known.value)
    ),
 
    node(
     "small",
     "",
-    fresh(s)?
-     "آخر سعر لحظي محفوظ":
+    known.source==="intraday"?
+     fresh(s)?
+      "آخر سعر لحظي محفوظ":
+      "آخر سعر لحظي سابق":
      "آخر إغلاق يومي"
    )
   );
@@ -1142,15 +1269,10 @@ function render(){
    node(
     "span",
     "tag "+(
-     ready(s)?"green":
+     isReady?"green":
      broken?"red":"gold"
     ),
-
-    ready(s)?"جاهز للمراقبة":
-    !fresh(s)?"يحتاج تحديث":
-    broken?"كسر الدعم":
-    accumulation(s)?"تجميع وثبات":
-    "مراقبة فنية"
+    statusText(s)
    ),
 
    node(
@@ -1242,12 +1364,12 @@ function render(){
   metric(
    g,
    "سحب السيولة",
-   ready(s)?
+   isReady?
     "تم سحب السيولة":
     spring(s)?
      "سحب سابق — يحتاج تأكيد":
      "غير مؤكد",
-   ready(s)?"green":""
+   isReady?"green":""
   );
 
   metric(
@@ -1295,6 +1417,8 @@ function render(){
   for(const [t,v] of [
 
    ["السعر اليومي",price(s.price)],
+
+   ["وقت آخر سعر معروف",date(known.time)],
 
    ["مقاومة 15 دقيقة",price(s.resistance_15m)],
 
@@ -1403,13 +1527,16 @@ function render(){
 
  if(!list.length){
 
-  root.append(
+  let empty="لا توجد أسهم تستوفي الشروط الحالية.";
 
-   node(
-    "div",
-    "panel",
-    "لا توجد أسهم تستوفي الشروط الحالية."
-   )
+  if(!search&&tab==="ready")
+   empty="لا توجد فرص جاهزة بتأكيد لحظي حديث.";
+
+  if(!search&&tab==="retest")
+   empty="لا توجد فرص تجميع مؤكدة ما زالت فوق الدعم وفق آخر البيانات المتاحة.";
+
+  root.append(
+   node("div","panel",empty)
   );
  }
 }
@@ -1418,8 +1545,10 @@ document.addEventListener(
  "visibilitychange",
  ()=>{
 
-  if(document.visibilityState==="visible"&&token)
+  if(document.visibilityState==="visible"&&token){
+   render();
    load();
+  }
  }
 );
 
