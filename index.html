@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#090e17">
 <title>Wyckoff Radar</title>
 <style>
@@ -14,206 +13,161 @@
  --bg:#090e17;
  --card:#111a28;
  --line:#243144;
- --text:#edf2fa;
- --muted:#91a2b8;
  --green:#36d7a0;
- --red:#ff707d;
  --gold:#e6b95c;
+ --red:#ff707d;
+ --muted:#91a2b8
 }
 *{box-sizing:border-box}
 body{
  margin:0;
  background:var(--bg);
- color:var(--text);
- font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif
+ color:#edf2fa;
+ font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif
 }
-main{max-width:1000px;margin:auto;padding:14px 14px 90px}
-header{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
-h1{font-size:21px;margin:0;letter-spacing:1px}
-h2{font-size:18px}
+main{max-width:1000px;margin:auto;padding:16px 14px 80px}
+header,.row{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px
+}
+h1{font-size:21px;margin:0}
 small,.muted{color:var(--muted);font-size:12px}
 .green{color:var(--green)}
-.red{color:var(--red)}
 .gold{color:var(--gold)}
+.red{color:var(--red)}
 .hidden{display:none!important}
-.panel{
+.panel,article{
  background:var(--card);
  border:1px solid var(--line);
- border-radius:15px;
- padding:15px;
- margin:12px 0
+ border-radius:14px;
+ padding:14px;
+ margin:10px 0
 }
-input,select,button{
+input,select,button,a.link{
  font:inherit;
- color:var(--text);
- border:1px solid var(--line);
- border-radius:10px;
+ color:inherit;
  background:#162132;
- padding:11px
+ border:1px solid var(--line);
+ border-radius:9px;
+ padding:10px
 }
-input,select{width:100%;margin:5px 0}
+input:not([type=checkbox]){width:100%;margin:5px 0}
 button{cursor:pointer}
+button:disabled{opacity:.5}
 .primary{
  background:var(--green);
  color:#061710;
- border:0;
- font-weight:700;
+ font-weight:bold;
  width:100%;
- margin:5px 0
+ margin:8px 0
 }
-button:disabled{opacity:.5}
-.stats{
+.stats,.metrics{
  display:grid;
  grid-template-columns:repeat(3,minmax(0,1fr));
- gap:8px;
- margin:15px 0
+ gap:8px
 }
-.stat{
- background:var(--card);
- border:1px solid var(--line);
- border-radius:12px;
- padding:12px 8px
+.stats .panel{padding:10px}
+.stats strong{
+ display:block;
+ font-size:24px;
+ margin-top:5px
 }
-.stat strong{display:block;font-size:25px;margin-top:7px}
-.tabs{
+.metrics{margin:12px 0}
+.metric{
+ background:#0d1521;
+ padding:9px;
+ border-radius:8px;
+ min-width:0
+}
+.metric small,.metric b{
+ display:block;
+ overflow-wrap:anywhere
+}
+.metric b{margin-top:5px;font-size:14px}
+nav{
  display:flex;
- gap:7px;
+ gap:6px;
  overflow:auto;
- padding:8px 0;
  position:sticky;
  top:0;
  background:var(--bg);
+ padding:8px 0;
  z-index:2
 }
-.tabs button{white-space:nowrap;font-size:13px}
-.tabs .active{
- background:#153a32;
- color:var(--green);
- border-color:var(--green)
+nav button{white-space:nowrap;font-size:13px}
+nav .active{
+ border-color:var(--green);
+ color:var(--green)
 }
-.tools{
- display:grid;
- grid-template-columns:minmax(0,1fr) 120px;
- gap:8px
+.symbol{font-size:23px;font-weight:bold}
+.price{font-size:22px;font-weight:bold;direction:ltr}
+.star{
+ border:0;
+ background:none;
+ color:var(--gold);
+ font-size:23px
 }
-.stock{
- background:var(--card);
- border:1px solid var(--line);
- border-radius:13px;
- margin:9px 0;
- padding:12px
-}
-.priority-high{border-right:3px solid var(--green)}
-.priority-developing{border-right:3px solid var(--gold)}
-.priority-waiting{border-right:3px solid #64748b}
-.priority-broken{border-right:3px solid var(--red)}
-.stockhead{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:10px
-}
-.symbol{font-size:20px;font-weight:800;letter-spacing:.5px}
-.price{font-size:21px;font-weight:700;direction:ltr}
-.metrics{
- display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));
- gap:10px;
- margin:12px 0
-}
-.metric{min-width:0}
-.metric span{
- display:block;
- color:var(--muted);
- font-size:11px;
- margin-bottom:5px
-}
-.metric b{font-size:14px;overflow-wrap:anywhere}
+.ready{border-right:4px solid var(--green)}
+.broken{border-right:4px solid var(--red)}
 .tag{
  display:inline-block;
- padding:5px 8px;
- background:#1c2b3e;
+ background:#203044;
  border-radius:6px;
- font-size:11px;
- margin:3px
+ padding:5px 8px;
+ font-size:12px;
+ margin:4px 0 4px 5px
 }
-.tag-green{background:#153a32;color:var(--green)}
-.tag-gold{background:#382e1d;color:var(--gold)}
-.tag-red{background:#3a2028;color:var(--red)}
 .foot{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:8px;
- color:var(--muted);
- font-size:11px;
  border-top:1px solid var(--line);
- padding-top:9px
+ padding-top:10px
 }
-.star{
- background:none;
- border:0;
- color:var(--gold);
- font-size:23px;
- padding:3px
+.links{
+ display:flex;
+ flex-wrap:wrap;
+ gap:6px;
+ margin:10px 0
 }
-details{margin-top:10px}
-summary{
- cursor:pointer;
+a.link{
+ text-decoration:none;
  color:#83b9ff;
- font-size:13px;
- padding:8px 0
+ font-size:12px
+}
+summary{
+ color:#83b9ff;
+ cursor:pointer;
+ padding:10px 0
 }
 .frame{
  display:grid;
- grid-template-columns:repeat(4,minmax(0,1fr));
- gap:6px;
- font-size:12px;
- padding:9px 0;
- border-bottom:1px solid var(--line)
-}
-#message{
- color:#f2bf74;
- font-size:13px;
- overflow-wrap:anywhere
+ grid-template-columns:repeat(4,1fr);
+ gap:5px;
+ padding:8px 0;
+ border-bottom:1px solid var(--line);
+ font-size:12px
 }
 .note{
- font-size:12px;
- color:var(--muted);
- line-height:1.8
-}
-.priority-note{
- background:var(--card);
- border:1px solid var(--line);
- border-radius:12px;
- padding:12px;
- font-size:12px;
  line-height:1.8;
  color:var(--muted);
- margin:8px 0
+ font-size:12px
 }
-.rank{
- font-size:11px;
- color:var(--muted);
- margin-bottom:7px
+#message{
+ color:var(--gold);
+ overflow-wrap:anywhere
 }
-.remember{
- display:flex;
- align-items:center;
+.tools{
+ display:grid;
+ grid-template-columns:1fr 120px;
  gap:8px;
- margin:12px 0;
- font-size:13px;
- color:var(--muted)
-}
-.remember input{
- width:18px;
- height:18px;
- accent-color:var(--green)
+ align-items:center
 }
 </style>
 </head>
+
 <body>
 <main>
+
 <header>
 <div>
 <h1>WYCKOFF <span class="green">RADAR</span></h1>
@@ -223,18 +177,29 @@ summary{
 </header>
 
 <section id="startup" class="panel">
-جاري استعادة جلسة الدخول...
+جاري استعادة الجلسة...
 </section>
 
 <section id="loginBox" class="panel hidden">
 <h2>تسجيل الدخول</h2>
-<input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
-<input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
-<label class="remember">
+
+<input id="email" type="email"
+ autocomplete="email"
+ placeholder="البريد الإلكتروني">
+
+<input id="password" type="password"
+ autocomplete="current-password"
+ placeholder="كلمة المرور">
+
+<label>
 <input id="remember" type="checkbox" checked>
-ابقني مسجل الدخول على هذا الجهاز
+ابقني مسجل الدخول
 </label>
-<button class="primary" id="loginBtn" onclick="login()">دخول</button>
+
+<button id="loginBtn" class="primary" onclick="login()">
+دخول
+</button>
+
 <button onclick="recover()">نسيت كلمة المرور</button>
 </section>
 
@@ -242,7 +207,7 @@ summary{
 <h2>تغيير كلمة المرور</h2>
 <input id="newPassword" type="password" placeholder="كلمة المرور الجديدة">
 <input id="confirmPassword" type="password" placeholder="تأكيد كلمة المرور">
-<button class="primary" onclick="savePassword()">حفظ كلمة المرور</button>
+<button class="primary" onclick="savePassword()">حفظ</button>
 </section>
 
 <p id="message"></p>
@@ -250,77 +215,83 @@ summary{
 <section id="dashboard" class="hidden">
 
 <div class="stats">
-<div class="stat">
+
+<div class="panel">
 <small>إجمالي المراقبة</small>
 <strong id="total">0</strong>
 </div>
-<div class="stat">
-<small>أولوية عالية</small>
-<strong class="green" id="retests">0</strong>
-</div>
-<div class="stat">
-<small>بيانات حديثة</small>
-<strong id="fresh">0</strong>
-</div>
+
+<div class="panel">
+<small>جاهز للمراقبة</small>
+<strong class="green" id="readyCount">0</strong>
 </div>
 
-<div class="stockhead">
+<div class="panel">
+<small>بيانات حديثة</small>
+<strong id="freshCount">0</strong>
+</div>
+
+</div>
+
+<div class="row">
 <small id="syncTime"></small>
 <button id="refreshBtn" onclick="load()">↻ تحديث</button>
 </div>
 
-<nav class="tabs" id="tabs">
-<button data-tab="home" class="active">الرئيسية</button>
-<button data-tab="retest">التجميع</button>
-<button data-tab="split">التقسيمات</button>
-<button data-tab="offering">الطروحات</button>
-<button data-tab="all">جميع الأسهم</button>
-<button data-tab="fav">المفضلة</button>
-</nav>
+<nav id="tabs"></nav>
 
 <div class="tools">
-<input id="search" placeholder="بحث في جميع الأسهم" oninput="render()">
+
+<input id="search"
+ placeholder="بحث في جميع الأسهم"
+ oninput="render()">
+
 <select id="sort" onchange="render()">
 <option value="score">الأولوية</option>
+<option value="distance">قرب الدعم</option>
 <option value="drop">الهبوط</option>
 <option value="fresh">الأحدث</option>
 </select>
+
 </div>
 
-<div id="priorityNotice" class="priority-note"></div>
+<div class="panel note" id="notice"></div>
+
 <p id="count" class="muted"></p>
+
 <div id="stocks"></div>
 
 <p class="note">
-الرادار للمراقبة والتحليل وليس للتنفيذ التلقائي.
-الشرعية والشورت يحتاجان تحققاً يدوياً.
-البيانات اللحظية من المصادر المجانية المتاحة
-ولا تمثل بالضرورة كامل تداولات السوق.
+المراقبة الفنية فقط.
+تحقق يدوياً من الشرعية والفري فلوت والشورت والطرح قبل الدخول.
+بيانات IEX المجانية لا تشمل كامل السوق.
 </p>
 
 </section>
 </main>
 
 <script>
+
 const BASE="https://hvbzuiirxlunzfrikkem.supabase.co";
 const KEY="sb_publishable_KllrbFITfWfS2ZzRM454yg_nTxRvY0j";
 const SITE="https://abdullah58115-star.github.io/Radar-Wyckoff/";
 const SESSION_KEY="wyckoff_auth_session_v1";
 
 const el=id=>document.getElementById(id);
+const show=(id,on)=>el(id).classList.toggle("hidden",!on);
+const msg=t=>el("message").textContent=t;
 
 let token="";
 let refreshToken="";
 let expiresAt=0;
 let recoveryToken="";
+let rememberSession=true;
+let version=0;
+let renewing=null;
+let loading=false;
+let timer=null;
 let stocks=[];
 let tab="home";
-let timer=null;
-let loading=false;
-let sessionVersion=0;
-let rememberSession=true;
-let renewing=null;
-let storageFailed=false;
 
 let favorites=new Set();
 
@@ -330,40 +301,19 @@ try{
  );
 }catch{}
 
-const msg=t=>el("message").textContent=t;
-const show=(id,on)=>el(id).classList.toggle("hidden",!on);
+async function api(path,method,body,access){
 
-const limits={
- home:10,
- retest:20,
- split:15,
- offering:15,
- all:Infinity,
- fav:Infinity
-};
-
-const descriptions={
- home:"أقوى 10 فرص فنية حديثة وفق تصنيف المحرك: سحب السيولة واستعادة الدعم والفوليوم والثبات على 15 و5 دقائق. الساعة والأربع ساعات للتحليل فقط.",
- retest:"أفضل 20 مرشحاً للتجميع والارتكاز، مرتبة حسب جودة الإشارة وحداثة البيانات.",
- split:"أفضل 15 سهماً رصد النظام تقسيمات لها في الإفصاحات.",
- offering:"أفضل 15 سهماً مرتبطة بإفصاحات الطروحات والتمويل. الطرح النشط للمراقبة فقط.",
- all:"جميع الأسهم المكتشفة في الرادار دون حذف.",
- fav:"الأسهم التي اخترتها بنفسك للمراقبة."
-};
-
-function headers(access){
- const h={
+ const headers={
   apikey:KEY,
   "Content-Type":"application/json"
  };
- if(access)h.Authorization="Bearer "+access;
- return h;
-}
 
-async function api(path,method,body,access){
+ if(access)
+  headers.Authorization="Bearer "+access;
+
  const r=await fetch(BASE+path,{
   method,
-  headers:headers(access),
+  headers,
   body:body===undefined?undefined:JSON.stringify(body),
   cache:"no-store"
  });
@@ -376,78 +326,96 @@ async function api(path,method,body,access){
    d.message||
    d.error_description||
    d.error||
-   ("HTTP "+r.status)
+   "HTTP "+r.status
   );
+
   e.status=r.status;
-  e.code=d.error_code||d.code||"";
   throw e;
  }
 
  return d;
 }
 
-function clearSavedSession(){
- try{
-  localStorage.removeItem(SESSION_KEY);
- }catch{}
-}
-
-function readSavedSession(){
+function saved(){
  try{
   const s=JSON.parse(
    localStorage.getItem(SESSION_KEY)||"null"
   );
 
-  if(!s||
-     typeof s.access_token!=="string"||
-     typeof s.refresh_token!=="string"||
-     !s.refresh_token)
-   return null;
-
-  return s;
+  return s&&
+   typeof s.refresh_token==="string"&&
+   s.refresh_token?s:null;
 
  }catch{
   return null;
  }
 }
 
-function persistSession(){
- if(!rememberSession){
-  clearSavedSession();
-  return;
- }
-
+function persist(){
  try{
-  localStorage.setItem(
-   SESSION_KEY,
-   JSON.stringify({
-    access_token:token,
-    refresh_token:refreshToken,
-    expires_at:expiresAt
-   })
-  );
-  storageFailed=false;
+
+  if(rememberSession){
+
+   localStorage.setItem(
+    SESSION_KEY,
+    JSON.stringify({
+     access_token:token,
+     refresh_token:refreshToken,
+     expires_at:expiresAt
+    })
+   );
+
+  }else{
+   localStorage.removeItem(SESSION_KEY);
+  }
 
  }catch{
-  storageFailed=true;
+  msg("تعذر حفظ الجلسة على الجهاز");
  }
 }
 
-function acceptSession(d){
+function accept(d){
+
  if(!d.access_token)
-  throw new Error("تعذر إنشاء جلسة الدخول");
+  throw Error("تعذر إنشاء الجلسة");
 
  token=d.access_token;
  refreshToken=d.refresh_token||refreshToken;
 
  expiresAt=Number(d.expires_at)||
-  Math.floor(Date.now()/1000)+
-  Number(d.expires_in||3600);
+  Date.now()/1000+Number(d.expires_in||3600);
 
- persistSession();
+ persist();
+}
+
+function reset(){
+
+ version++;
+ token="";
+ refreshToken="";
+ expiresAt=0;
+ stocks=[];
+ loading=false;
+ renewing=null;
+
+ clearInterval(timer);
+
+ try{
+  localStorage.removeItem(SESSION_KEY);
+ }catch{}
+
+ el("stocks").replaceChildren();
+ el("refreshBtn").disabled=false;
+
+ show("startup",false);
+ show("dashboard",false);
+ show("exit",false);
+ show("resetBox",false);
+ show("loginBox",true);
 }
 
 function openDashboard(){
+
  show("startup",false);
  show("loginBox",false);
  show("resetBox",false);
@@ -460,30 +428,8 @@ function openDashboard(){
  load();
 }
 
-function resetLocalSession(){
- sessionVersion++;
-
- token="";
- refreshToken="";
- expiresAt=0;
- stocks=[];
- loading=false;
- renewing=null;
-
- clearInterval(timer);
- clearSavedSession();
-
- el("stocks").replaceChildren();
- el("refreshBtn").disabled=false;
-
- show("startup",false);
- show("dashboard",false);
- show("exit",false);
- show("resetBox",false);
- show("loginBox",true);
-}
-
 async function login(){
+
  const email=el("email").value.trim();
  const password=el("password").value;
 
@@ -491,20 +437,20 @@ async function login(){
   return msg("أدخل البريد وكلمة المرور");
 
  el("loginBtn").disabled=true;
- msg("جاري تسجيل الدخول...");
 
  try{
+
   const d=await api(
    "/auth/v1/token?grant_type=password",
    "POST",
    {email,password}
   );
 
-  sessionVersion++;
+  version++;
   rememberSession=el("remember").checked;
   refreshToken="";
 
-  acceptSession(d);
+  accept(d);
 
   el("password").value="";
   msg("");
@@ -519,39 +465,31 @@ async function login(){
  }
 }
 
-async function renewSession(version){
- if(version!==sessionVersion)
-  throw new Error("انتهت الجلسة");
+async function renew(v){
+
+ if(v!==version)
+  throw Error("انتهت الجلسة");
 
  if(renewing)return renewing;
 
- const operation=async()=>{
+ const op=async()=>{
 
-  if(version!==sessionVersion)
-   throw new Error("انتهت الجلسة");
+  if(v!==version)
+   throw Error("انتهت الجلسة");
 
-  const saved=rememberSession?
-   readSavedSession():null;
+  const s=rememberSession?saved():null;
 
-  if(saved&&
-     saved.refresh_token!==refreshToken&&
-     Number(saved.expires_at)>
-      Math.floor(Date.now()/1000)+60){
+  if(s&&s.refresh_token!==refreshToken){
 
-   token=saved.access_token;
-   refreshToken=saved.refresh_token;
-   expiresAt=Number(saved.expires_at);
-   return;
-  }
+   refreshToken=s.refresh_token;
 
-  if(saved&&saved.refresh_token!==refreshToken){
-   refreshToken=saved.refresh_token;
-  }
+   if(Number(s.expires_at)>Date.now()/1000+60){
 
-  if(!refreshToken){
-   const e=new Error("انتهت الجلسة");
-   e.status=401;
-   throw e;
+    token=s.access_token;
+    expiresAt=Number(s.expires_at);
+
+    return;
+   }
   }
 
   const d=await api(
@@ -560,22 +498,15 @@ async function renewSession(version){
    {refresh_token:refreshToken}
   );
 
-  if(version!==sessionVersion)
-   throw new Error("انتهت الجلسة");
+  if(v!==version)
+   throw Error("انتهت الجلسة");
 
-  acceptSession(d);
+  accept(d);
  };
 
- const task=(async()=>{
-  if(navigator.locks&&rememberSession){
-   return navigator.locks.request(
-    SESSION_KEY,
-    operation
-   );
-  }
-
-  return operation();
- })();
+ const task=navigator.locks&&rememberSession?
+  navigator.locks.request(SESSION_KEY,op):
+  op();
 
  renewing=task;
 
@@ -587,98 +518,82 @@ async function renewSession(version){
  }
 }
 
-function invalidSession(e){
- return [400,401,403].includes(e.status);
-}
+async function restore(){
 
-async function restoreSession(){
- const saved=readSavedSession();
+ const s=saved();
 
- if(!saved){
+ if(!s){
   show("startup",false);
   show("loginBox",true);
   return;
  }
 
- rememberSession=true;
- token=saved.access_token;
- refreshToken=saved.refresh_token;
- expiresAt=Number(saved.expires_at)||0;
+ token=s.access_token;
+ refreshToken=s.refresh_token;
+ expiresAt=Number(s.expires_at)||0;
 
- const version=++sessionVersion;
+ const v=++version;
 
  try{
-  if(!token||
-     expiresAt<=Math.floor(Date.now()/1000)+60){
 
-   await renewSession(version);
-  }
+  if(!token||expiresAt<Date.now()/1000+60)
+   await renew(v);
 
-  if(version!==sessionVersion)return;
-
-  msg("");
-  openDashboard();
+  if(v===version)
+   openDashboard();
 
  }catch(e){
 
-  if(version!==sessionVersion)return;
+  if(v!==version)return;
 
-  if(invalidSession(e)){
-   resetLocalSession();
-   msg("انتهت الجلسة. سجل دخولك مرة أخرى.");
+  if([400,401,403].includes(e.status)){
+
+   reset();
+   msg("سجل الدخول مجدداً");
 
   }else{
-   show("startup",false);
-   show("loginBox",false);
-   show("dashboard",false);
 
-   msg("تعذر استعادة الجلسة بسبب الاتصال.");
+   el("startup").replaceChildren();
 
-   const box=el("startup");
-   box.replaceChildren();
-
-   const retry=node(
+   const b=node(
     "button",
     "primary",
     "إعادة المحاولة"
    );
 
-   retry.onclick=()=>{
-    box.textContent="جاري استعادة الجلسة...";
-    restoreSession();
-   };
+   b.onclick=restore;
 
-   const manual=node(
+   const m=node(
     "button",
     "",
-    "تسجيل الدخول يدوياً"
+    "دخول يدوي"
    );
 
-   manual.onclick=()=>{
-    resetLocalSession();
-    msg("");
-   };
+   m.onclick=reset;
 
-   box.append(retry,manual);
-   show("startup",true);
+   el("startup").append(b,m);
+
+   msg("تعذر الاتصال");
   }
  }
 }
 
 async function recover(){
+
  const email=el("email").value.trim();
 
  if(!email)
-  return msg("اكتب بريدك الإلكتروني");
+  return msg("اكتب بريدك");
 
  try{
+
   await api(
    "/auth/v1/recover?redirect_to="+encodeURIComponent(SITE),
    "POST",
    {email}
   );
 
-  msg("تحقق من بريدك الإلكتروني");
+  msg("تحقق من بريدك");
 
  }catch(e){
   msg(e.message);
@@ -686,18 +601,18 @@ async function recover(){
 }
 
 async function savePassword(){
+
  const password=el("newPassword").value;
 
- if(password.length<12)
-  return msg("كلمة المرور 12 خانة على الأقل");
-
- if(password!==el("confirmPassword").value)
-  return msg("كلمتا المرور غير متطابقتين");
+ if(password.length<12||
+    password!==el("confirmPassword").value)
+  return msg("كلمة المرور 12 خانة على الأقل ويجب تطابقها");
 
  if(!recoveryToken)
   return msg("اطلب رابط استعادة جديد");
 
  try{
+
   await api(
    "/auth/v1/user",
    "PUT",
@@ -709,9 +624,9 @@ async function savePassword(){
   el("newPassword").value="";
   el("confirmPassword").value="";
 
-  resetLocalSession();
+  reset();
 
-  msg("تم تغيير كلمة المرور. سجل دخولك الآن.");
+  msg("تم تغيير كلمة المرور");
 
  }catch(e){
   msg(e.message);
@@ -719,262 +634,41 @@ async function savePassword(){
 }
 
 async function logout(){
+
  const old=token;
 
- resetLocalSession();
+ reset();
  msg("");
 
- if(old){
+ if(old)
   api(
    "/auth/v1/logout?scope=local",
    "POST",
    undefined,
    old
   ).catch(()=>{});
- }
-}
-
-function checkRecovery(){
- const p=new URLSearchParams(location.hash.slice(1));
-
- if(p.get("type")==="recovery"&&p.get("access_token")){
-
-  resetLocalSession();
-
-  recoveryToken=p.get("access_token");
-
-  history.replaceState(null,"",location.pathname);
-
-  show("startup",false);
-  show("loginBox",false);
-  show("resetBox",true);
-
-  return true;
-
- }else if(p.get("error")){
-
-  history.replaceState(null,"",location.pathname);
-
-  show("startup",false);
-  show("loginBox",true);
-
-  msg("رابط الاستعادة غير صالح");
-
-  return true;
- }
-
- return false;
-}
-
-function date(v){
- if(!v)return "غير متوفر";
-
- const d=new Date(v);
-
- if(!Number.isFinite(d.getTime()))
-  return "غير متوفر";
-
- return d.toLocaleString("ar-SA",{
-  timeZone:"Asia/Riyadh",
-  calendar:"gregory",
-  numberingSystem:"latn",
-  year:"numeric",
-  month:"2-digit",
-  day:"2-digit",
-  hour:"2-digit",
-  minute:"2-digit",
-  hour12:true
- });
-}
-
-function day(v){
- if(!v)return "غير متوفر";
-
- const d=new Date(v);
-
- if(!Number.isFinite(d.getTime()))
-  return "غير متوفر";
-
- return d.toLocaleDateString("ar-SA",{
-  timeZone:"Asia/Riyadh",
-  calendar:"gregory",
-  numberingSystem:"latn",
-  year:"numeric",
-  month:"2-digit",
-  day:"2-digit"
- });
-}
-
-function price(v){
- if(v===null||v===undefined||
-    !Number.isFinite(Number(v)))
-  return "—";
-
- return "$"+Number(v).toLocaleString("en-US",{
-  maximumFractionDigits:6
- });
-}
-
-function pct(v){
- if(v==null||!Number.isFinite(Number(v)))
-  return "—";
-
- return Number(v).toFixed(2)+"%";
-}
-
-function score(s){
- const n=Number(s.priority_score??s.score??0);
- return Number.isFinite(n)?n:0;
-}
-
-function fresh(s){
- if(!s.last_update)return false;
-
- const age=Date.now()-new Date(s.last_update).getTime();
-
- return age>=0&&age<=25*60000;
-}
-
-function validSupport(s){
- return s.live_price!=null &&
-  s.support!=null &&
-  Number(s.support)>0 &&
-  Number(s.live_price)>=Number(s.support);
-}
-
-function strong(s){
- return fresh(s) &&
-  validSupport(s) &&
-  s.priority_stage==="priority_watch" &&
-  s.final_offering_status!=="active_confirmed" &&
-  s.final_offering_status!=="potential" &&
-  s.instrument_type==="CS";
-}
-
-function shortFrameCount(s){
- return ["15m","5m"].filter(f=>
-  Number(s.frame_details?.[f]?.stable_closes)>=3
- ).length;
-}
-
-function accumulation(s){
- const pattern=s.details?.pattern;
-
- return [
-  "accumulation_watch",
-  "spring_reclaim_watch",
-  "strong_watch",
-  "developing_watch"
- ].includes(s.stage) ||
- [
-  "accumulation_watch",
-  "spring_reclaim_watch"
- ].includes(pattern) ||
- s.live_stage==="retest_confirmation_watch";
-}
-
-function offering(s){
- return [
-  "active_confirmed",
-  "potential",
-  "closed_confirmed"
- ].includes(s.final_offering_status) ||
- Boolean(s.latest_offering_form);
-}
-
-function rank(s){
- if(strong(s))return 0;
-
- if(fresh(s)&&validSupport(s)&&
-    s.priority_stage==="developing_watch")
-  return 1;
-
- if(fresh(s)&&validSupport(s))
-  return 2;
-
- if(fresh(s)&&s.live_stage==="support_broken")
-  return 5;
-
- if(fresh(s))return 3;
-
- return 4;
-}
-
-function priority(s){
- if(strong(s))
-  return "priority_watch";
-
- if(!fresh(s))
-  return "needs_refresh";
-
- if(s.live_stage==="support_broken"||
-    (s.live_price!=null&&
-     s.support!=null&&
-     Number(s.live_price)<Number(s.support)))
-  return "support_broken";
-
- if(s.priority_stage==="developing_watch"||
-    s.priority_stage==="priority_watch")
-  return "developing_watch";
-
- return "early_watch";
-}
-
-function label(v){
- const map={
-  unresolved:"الطرح غير محسوم",
-  unverified:"غير متحقق",
-  potential:"طرح محتمل",
-  active_confirmed:"طرح نشط مؤكد",
-  closed_confirmed:"طرح منته مؤكد",
-  no_active_found:"لم يرصد طرح نشط",
-  spring_reclaim_watch:"مراقبة سحب السيولة",
-  accumulation_watch:"مراقبة التجميع",
-  retest_confirmation_watch:"مراقبة تأكيد الارتكاز",
-  strong_watch:"مراقبة قوية",
-  developing_watch:"فرصة تتشكل",
-  early_watch:"مراقبة مبكرة",
-  priority_watch:"أولوية فنية عالية",
-  needs_refresh:"يحتاج تحديث",
-  support_broken:"كسر الدعم",
-  stale_data:"بيانات قديمة",
-  waiting_for_data:"بانتظار البيانات",
-  watch_only:"مراقبة فقط",
-  manual_check:"تحقق يدوي",
-  CS:"سهم عادي",
-  ETF:"صندوق متداول"
- };
-
- return map[v]||v||"غير متوفر";
 }
 
 async function load(){
+
  if(!token||loading)return;
 
- const version=sessionVersion;
+ const v=version;
+
  loading=true;
  el("refreshBtn").disabled=true;
 
  try{
 
-  if(expiresAt<=Math.floor(Date.now()/1000)+60){
-   try{
-    await renewSession(version);
-   }catch(e){
-    if(invalidSession(e)&&version===sessionVersion){
-     resetLocalSession();
-     msg("انتهت الجلسة. سجل دخولك مرة أخرى.");
-     return;
-    }
-    throw e;
-   }
-  }
+  if(expiresAt<Date.now()/1000+60)
+   await renew(v);
 
-  if(version!==sessionVersion)return;
+  if(v!==version)return;
 
   let d;
 
   try{
+
    d=await api(
     "/rest/v1/rpc/radar_dashboard_data",
     "POST",
@@ -986,21 +680,9 @@ async function load(){
 
    if(e.status!==401)throw e;
 
-   try{
-    await renewSession(version);
+   await renew(v);
 
-   }catch(err){
-
-    if(invalidSession(err)&&version===sessionVersion){
-     resetLocalSession();
-     msg("انتهت الجلسة. سجل دخولك مرة أخرى.");
-     return;
-    }
-
-    throw err;
-   }
-
-   if(version!==sessionVersion)return;
+   if(v!==version)return;
 
    d=await api(
     "/rest/v1/rpc/radar_dashboard_data",
@@ -1010,92 +692,283 @@ async function load(){
    );
   }
 
-  if(version!==sessionVersion)return;
+  if(v!==version)return;
 
   stocks=Array.isArray(d.stocks)?d.stocks:[];
 
   el("syncTime").textContent=
    "آخر جلب للقائمة: "+date(d.updated_at);
 
-  msg(storageFailed?
-   "تعذر حفظ الجلسة على هذا الجهاز.":
-   ""
-  );
-
+  msg("");
   render();
 
  }catch(e){
 
-  if(version===sessionVersion){
+  if(v===version){
 
-   if(e.status===401||e.status===403){
-    resetLocalSession();
-    msg("تعذر التحقق من الجلسة. سجل دخولك مرة أخرى.");
+   if([401,403].includes(e.status)){
+    reset();
+    msg("سجل الدخول مجدداً");
 
    }else{
-    msg("تعذر تحديث البيانات: "+e.message);
+    msg("تعذر التحديث: "+e.message);
    }
   }
 
  }finally{
-  if(version===sessionVersion){
+
+  if(v===version){
    loading=false;
    el("refreshBtn").disabled=false;
   }
  }
 }
 
-function node(tag,cls,value){
+function node(tag,cls,t){
+
  const n=document.createElement(tag);
 
  if(cls)n.className=cls;
- if(value!==undefined)n.textContent=value;
+ if(t!==undefined)n.textContent=t;
 
  return n;
 }
 
-function metric(parent,title,value,cls){
+function metric(g,t,v,c){
+
  const m=node("div","metric");
 
  m.append(
-  node("span","",title),
-  node("b",cls,value)
+  node("small","",t),
+  node("b",c,v)
  );
 
- parent.append(m);
+ g.append(m);
 }
 
-function toggleFav(symbol){
- if(favorites.has(symbol))
-  favorites.delete(symbol);
- else
-  favorites.add(symbol);
+const num=v=>
+ v!==null&&
+ v!==undefined&&
+ v!==""&&
+ Number.isFinite(Number(v));
+
+const price=v=>num(v)?
+ "$"+Number(v).toLocaleString("en-US",{
+  maximumFractionDigits:6
+ }):"—";
+
+const pct=v=>num(v)?
+ Number(v).toFixed(2)+"%":"—";
+
+function date(v,only=false){
+
+ if(!v||!Number.isFinite(Date.parse(v)))
+  return "غير متوفر";
+
+ const opts={
+  timeZone:"Asia/Riyadh",
+  calendar:"gregory",
+  numberingSystem:"latn",
+  year:"numeric",
+  month:"2-digit",
+  day:"2-digit"
+ };
+
+ if(!only)
+  Object.assign(opts,{
+   hour:"2-digit",
+   minute:"2-digit",
+   hour12:true
+  });
+
+ return new Date(v).toLocaleString("ar-SA",opts);
+}
+
+function recent(v,m){
+
+ const a=Date.now()-Date.parse(v);
+
+ return a>=0&&a<=m*60000;
+}
+
+const fresh=s=>recent(s.last_update,25);
+
+const above=s=>
+ num(s.live_price)&&
+ num(s.support)&&
+ Number(s.support)>0&&
+ Number(s.live_price)>=Number(s.support);
+
+const spring=s=>
+ s.stage==="spring_reclaim_watch"||
+ s.details?.pattern==="spring_reclaim_watch";
+
+function frameOK(s,f,m){
+
+ const x=s.frame_details?.[f];
+
+ return Number(x?.stable_closes)>=3&&
+  recent(x?.last_bar,m);
+}
+
+function ready(s){
+
+ return fresh(s)&&
+  above(s)&&
+  spring(s)&&
+  s.live_stage==="retest_confirmation_watch"&&
+  num(s.support_30m)&&
+  recent(s.frame_details?.["30m"]?.last_bar,65)&&
+  frameOK(s,"15m",35)&&
+  frameOK(s,"5m",25)&&
+  s.final_offering_status!=="active_confirmed"&&
+  s.instrument_type==="CS";
+}
+
+const strong=s=>
+ ready(s)&&
+ s.priority_stage==="priority_watch";
+
+const score=s=>
+ Number(s.priority_score??s.score??0)||0;
+
+const dist=s=>
+ num(s.support)&&
+ Number(s.support)>0&&
+ num(fresh(s)?s.live_price:s.price)?
+ 100*(
+  Number(fresh(s)?s.live_price:s.price)/
+  Number(s.support)-1
+ ):null;
+
+const accumulation=s=>
+ spring(s)||
+ [
+  "accumulation_watch",
+  "strong_watch",
+  "developing_watch"
+ ].includes(s.stage)||
+ s.details?.pattern==="accumulation_watch"||
+ s.live_stage==="retest_confirmation_watch";
+
+const offering=s=>
+ [
+  "active_confirmed",
+  "potential",
+  "closed_confirmed"
+ ].includes(s.final_offering_status)||
+ !!s.latest_offering_form;
+
+const labels={
+
+ unresolved:"الطرح غير محسوم",
+ unverified:"غير متحقق",
+ potential:"طرح محتمل",
+ active_confirmed:"طرح نشط مؤكد",
+ closed_confirmed:"طرح منته مؤكد",
+ no_active_found:"لم يرصد طرح نشط",
+
+ manual_check:"تحقق يدوي",
+ watch_only:"مراقبة فقط",
+
+ CS:"سهم عادي",
+ ETF:"صندوق",
+
+ spring_reclaim_watch:"سحب سيولة مرصود",
+ accumulation_watch:"تجميع",
+ early_watch:"مراقبة مبكرة",
+ developing_watch:"فرصة تتشكل",
+ retest_confirmation_watch:"تأكيد ارتكاز",
+
+ priority_watch:"أولوية عالية",
+ support_broken:"كسر الدعم",
+ stale_data:"بيانات قديمة",
+ waiting_for_data:"بانتظار البيانات"
+
+};
+
+const label=v=>labels[v]||v||"غير متوفر";
+
+const tabs={
+
+ home:"الرئيسية",
+ ready:"الجاهز",
+ retest:"التجميع",
+ split:"التقسيمات",
+ offering:"الطروحات",
+ all:"جميع الأسهم",
+ fav:"المفضلة"
+
+};
+
+const desc={
+
+ home:"أعلى الفرص الفنية وفق تقييم المحرك.",
+
+ ready:"سحب سيولة مرصود واستعادة الدعم وثبات حديث على 15 و5 دقائق. مراقبة مكثفة وليست إشارة شراء.",
+
+ retest:"مرشحو التجميع والارتكاز قبل اكتمال التأكيد.",
+
+ split:"التقسيمات المرصودة في الإفصاحات.",
+
+ offering:"إفصاحات التمويل والطروحات؛ الطرح النشط للمراقبة فقط.",
+
+ all:"جميع الأسهم المكتشفة.",
+
+ fav:"قائمة مراقبتك الخاصة."
+
+};
+
+for(const [k,v] of Object.entries(tabs)){
+
+ const b=node(
+  "button",
+  k===tab?"active":"",
+  v
+ );
+
+ b.dataset.tab=k;
+
+ b.onclick=()=>{
+
+  tab=k;
+  el("search").value="";
+  el("sort").value="score";
+
+  render();
+ };
+
+ el("tabs").append(b);
+}
+
+function toggleFav(s){
+
+ favorites.has(s)?
+  favorites.delete(s):
+  favorites.add(s);
 
  try{
+
   localStorage.setItem(
    "wyckoff_favorites",
    JSON.stringify([...favorites])
   );
+
  }catch{}
 
  render();
 }
 
-el("tabs").addEventListener("click",e=>{
- const b=e.target.closest("button[data-tab]");
+function link(t,url){
 
- if(!b)return;
+ const a=node("a","link",t);
 
- tab=b.dataset.tab;
- el("search").value="";
- el("sort").value="score";
+ a.href=url;
+ a.target="_blank";
+ a.rel="noopener noreferrer";
 
- el("tabs").querySelectorAll("button").forEach(x=>
-  x.classList.toggle("active",x===b)
- );
-
- render();
-});
+ return a;
+}
 
 function render(){
 
@@ -1104,86 +977,98 @@ function render(){
 
  const opened=new Set(
   [...el("stocks").querySelectorAll("details[open]")]
-   .map(d=>d.closest(".stock")?.dataset.symbol)
+   .map(x=>x.closest("article").dataset.symbol)
+ );
+
+ el("tabs").querySelectorAll("button").forEach(b=>
+  b.classList.toggle("active",b.dataset.tab===tab)
  );
 
  el("total").textContent=stocks.length;
- el("retests").textContent=stocks.filter(strong).length;
- el("fresh").textContent=stocks.filter(fresh).length;
 
- let list=stocks.filter(s=>{
+ el("readyCount").textContent=
+  stocks.filter(ready).length;
 
-  if(search)
-   return String(s.symbol).toUpperCase().includes(search);
+ el("freshCount").textContent=
+  stocks.filter(fresh).length;
 
-  if(tab==="home")return strong(s);
+ let list=stocks.filter(s=>
 
-  if(tab==="fav")
-   return favorites.has(s.symbol);
+  search?
+   String(s.symbol).toUpperCase().includes(search):
 
-  if(tab==="split")
-   return s.split_detected===true;
+  tab==="home"?strong(s):
 
-  if(tab==="offering")
-   return offering(s);
+  tab==="ready"?ready(s):
 
-  if(tab==="retest")
-   return accumulation(s);
+  tab==="retest"?accumulation(s):
 
-  return true;
- });
+  tab==="split"?s.split_detected===true:
+
+  tab==="offering"?offering(s):
+
+  tab==="fav"?favorites.has(s.symbol):
+
+  true
+ );
 
  list.sort((a,b)=>{
 
   if(sort==="drop")
-   return Number(b.drop_pct||0)-Number(a.drop_pct||0);
+   return Number(b.drop_pct||0)-
+          Number(a.drop_pct||0);
 
   if(sort==="fresh")
    return (Date.parse(b.last_update)||0)-
           (Date.parse(a.last_update)||0);
 
-  return rank(a)-rank(b)||
-         score(b)-score(a)||
-         String(a.symbol).localeCompare(String(b.symbol));
+  if(sort==="distance")
+   return Math.abs(dist(a)??Infinity)-
+          Math.abs(dist(b)??Infinity);
+
+  return Number(ready(b))-Number(ready(a))||
+         Number(fresh(b))-Number(fresh(a))||
+         score(b)-score(a);
  });
 
  const matched=list.length;
- const limit=search?Infinity:limits[tab];
 
- list=list.slice(0,limit??Infinity);
+ list=list.slice(
+  0,
+  search?Infinity:({
+   home:10,
+   retest:20,
+   split:15,
+   offering:15
+  }[tab]??Infinity)
+ );
 
- el("priorityNotice").textContent=search?
-  "البحث يشمل جميع الأسهم في الرادار.":
-  descriptions[tab];
+ el("notice").textContent=
+  search?"البحث في جميع الأسهم":desc[tab];
 
  el("count").textContent=
-  "عرض "+list.length+
-  " من "+matched+
-  " • إجمالي الرادار "+stocks.length;
+  `عرض ${list.length} من ${matched} • إجمالي ${stocks.length}`;
 
  const root=el("stocks");
+
  root.replaceChildren();
 
- for(const [index,s] of list.entries()){
+ for(const [i,s] of list.entries()){
 
-  const state=priority(s);
+  const broken=
+   fresh(s)&&
+   num(s.support)&&
+   num(s.live_price)&&
+   !above(s);
 
-  const style=
-   state==="priority_watch"?"priority-high":
-   state==="developing_watch"?"priority-developing":
-   state==="support_broken"?"priority-broken":
-   "priority-waiting";
+  const card=node(
+   "article",
+   ready(s)?"ready":broken?"broken":""
+  );
 
-  const card=node("article","stock "+style);
   card.dataset.symbol=s.symbol;
 
-  card.append(node(
-   "div",
-   "rank",
-   "الترتيب #"+(index+1)
-  ));
-
-  const head=node("div","stockhead");
+  const head=node("div","row");
   const name=node("div");
 
   const star=node(
@@ -1192,8 +1077,9 @@ function render(){
    favorites.has(s.symbol)?"★":"☆"
   );
 
-  star.setAttribute("aria-label","المفضلة");
   star.onclick=()=>toggleFav(s.symbol);
+
+  star.setAttribute("aria-label","المفضلة");
 
   name.append(
    star,
@@ -1203,224 +1089,375 @@ function render(){
   const p=node("div");
 
   p.append(
-   node("div","price",price(s.live_price??s.price))
+   node("div","price",price(s.live_price??s.price)),
+   node(
+    "small",
+    "",
+    s.live_price!=null?
+     "آخر سعر لحظي محفوظ":
+     "آخر إغلاق يومي"
+   )
   );
-
-  p.append(node(
-   "small",
-   "",
-   s.live_price!=null?
-   "آخر سعر لحظي محفوظ":
-   "آخر إغلاق يومي"
-  ));
 
   head.append(name,p);
-  card.append(head);
-
-  const tagStyle=
-   state==="priority_watch"?"tag tag-green":
-   state==="developing_watch"?"tag tag-gold":
-   state==="support_broken"?"tag tag-red":
-   "tag";
 
   card.append(
-   node("span",tagStyle,label(state))
+
+   node("small","","الترتيب #"+(i+1)),
+
+   head,
+
+   node(
+    "span",
+    "tag "+(
+     ready(s)?"green":
+     broken?"red":"gold"
+    ),
+
+    ready(s)?"جاهز للمراقبة":
+    !fresh(s)?"يحتاج تحديث":
+    broken?"كسر الدعم":
+    "مراقبة فنية"
+   ),
+
+   node(
+    "span",
+    "tag",
+    label(s.final_offering_status)
+   )
   );
 
-  const offeringStyle=
-   s.final_offering_status==="active_confirmed"?
-   "tag tag-red":
-   s.final_offering_status==="unresolved"||
-   s.final_offering_status==="potential"?
-   "tag tag-gold":
-   "tag";
+  if(s.split_detected)
+   card.append(
+    node("span","tag","تقسيم مرصود")
+   );
 
-  card.append(
-   node("span",offeringStyle,label(s.final_offering_status))
-  );
+  const g=node("div","metrics");
 
-  if(s.split_detected===true)
-   card.append(node("span","tag","تقسيم مرصود"));
+  metric(g,"الدعم الرئيسي",price(s.support),"green");
 
-  const grid=node("div","metrics");
+  metric(g,"المقاومة",price(s.resistance),"red");
 
-  metric(grid,"الدعم الرئيسي",price(s.support),"green");
-  metric(grid,"المقاومة",price(s.resistance),"red");
-  metric(grid,"تقييم الأولوية",score(s).toFixed(1));
-  metric(grid,"دعم 30 دقيقة",price(s.support_30m));
-  metric(grid,"الهبوط",pct(s.drop_pct),"red");
-  metric(grid,"الارتداد",pct(s.rebound_pct),"green");
-  metric(grid,"قاع الارتكاز",price(s.main_bottom));
-  metric(grid,"تاريخ القاع",day(s.main_bottom_at));
+  metric(g,"المسافة عن الدعم",pct(dist(s)));
 
-  const confirmed=shortFrameCount(s);
+  metric(g,"دعم 30 دقيقة",price(s.support_30m));
+
+  metric(g,"الهبوط",pct(s.drop_pct),"red");
+
+  metric(g,"الارتداد",pct(s.rebound_pct),"green");
+
+  metric(g,"قاع الارتكاز",price(s.main_bottom));
+
+  metric(g,"تاريخ القاع",date(s.main_bottom_at,true));
+
+  metric(g,"الأولوية",score(s).toFixed(1));
+
+  metric(g,"EMA 20 يومي",price(s.ema20));
+
+  metric(g,"EMA 30 يومي",price(s.ema30));
+
+  metric(g,"EMA 50 يومي",price(s.ema50));
 
   metric(
-   grid,
-   "ثبات 15 و5 دقائق",
-   fresh(s)?confirmed+"/2":"يحتاج تحديث",
-   fresh(s)&&confirmed===2?"green":"gold"
+   g,
+   "RSI 14 يومي",
+   num(s.rsi14)?Number(s.rsi14).toFixed(2):"—",
+   num(s.rsi14)&&Number(s.rsi14)<30?"green":""
   );
 
-  card.append(grid);
+  metric(
+   g,
+   "سحب السيولة",
+   spring(s)?"مرصود":"غير مؤكد",
+   spring(s)?"green":"gold"
+  );
 
-  const foot=node("div","foot");
+  metric(
+   g,
+   "ثبات 15 و5 دقائق",
+   fresh(s)?
+    (
+     Number(frameOK(s,"15m",35))+
+     Number(frameOK(s,"5m",25))
+    )+"/2":
+    "يحتاج تحديث"
+  );
 
-  foot.append(node(
-   "span",
-   "",
-   "آخر شمعة: "+date(s.last_update)
-  ));
+  card.append(g);
 
-  foot.append(node(
-   "span",
-   fresh(s)?"green":"gold",
-   fresh(s)?"حديثة":
-   s.last_update?"قديمة":"غير متوفرة"
-  ));
+  const links=node("div","links");
+
+  const sym=encodeURIComponent(s.symbol);
+
+  links.append(
+
+   link(
+    "Webull • الفري فلوت",
+    "https://www.webull.com/quote?symbol="+sym
+   ),
+
+   link(
+    "ChartExchange • الشورت والاقتراض",
+    "https://chartexchange.com/symbol/nasdaq-"+sym.toLowerCase()+"/short-interest/"
+   ),
+
+   link(
+    "TradingView • الشارت",
+    "https://www.tradingview.com/chart/?symbol="+sym
+   )
+  );
+
+  card.append(
+
+   links,
+
+   node(
+    "p",
+    "note",
+    "الفري فلوت والشورت والاقتراض: تحقق يدوي. المسافة عن الدعم تستخدم الإغلاق اليومي عند قدم السعر اللحظي."
+   )
+  );
+
+  const foot=node("div","row foot");
+
+  foot.append(
+
+   node(
+    "small",
+    "",
+    "آخر شمعة 5 دقائق: "+date(s.last_update)
+   ),
+
+   node(
+    "small",
+    fresh(s)?"green":"gold",
+    fresh(s)?"حديثة":"قديمة / غير متوفرة"
+   )
+  );
 
   card.append(foot);
 
-  const details=node("details");
+  const d=node("details");
 
-  details.open=opened.has(s.symbol);
+  d.open=opened.has(s.symbol);
 
-  details.append(
+  d.append(
    node("summary","","عرض التحليل الكامل")
   );
 
   const dg=node("div","metrics");
 
-  metric(dg,"القاع الرئيسي للارتكاز",price(s.main_bottom));
-  metric(dg,"تاريخ القاع",day(s.main_bottom_at));
-  metric(dg,"السعر اليومي",price(s.price));
-  metric(dg,"مقاومة 15 دقيقة",price(s.resistance_15m));
-  metric(dg,"التقييم الأساسي",s.score==null?"—":Number(s.score).toFixed(1));
-  metric(dg,"تقييم الأولوية",score(s).toFixed(1));
-  metric(dg,"حالة التداول",label(s.trade_status));
-  metric(dg,"نوع السهم",label(s.instrument_type));
-  metric(dg,"الشرعية",label(s.sharia_gate));
-  metric(dg,"آخر تحليل",date(s.updated_at));
-  metric(dg,"آخر فحص SEC",date(s.sec_checked_at));
-  metric(dg,"عدد الإفصاحات",String(s.documents_reviewed??"—"));
-  metric(dg,"آخر إفصاح طرح",s.latest_offering_form??"—");
-  metric(dg,"تاريخ الإفصاح",s.latest_offering_date??"—");
-  metric(dg,"التقسيم في الإفصاحات",
-   s.split_detected===true?"مرصود":
-   s.split_detected===false?"لم يرصد":"غير متحقق"
+  for(const [t,v] of [
+
+   ["السعر اليومي",price(s.price)],
+
+   ["مقاومة 15 دقيقة",price(s.resistance_15m)],
+
+   ["التقييم الأساسي",s.score??"—"],
+
+   ["حالة التداول",label(s.trade_status)],
+
+   ["نوع السهم",label(s.instrument_type)],
+
+   ["الشرعية",label(s.sharia_gate)],
+
+   ["آخر تحليل",date(s.updated_at)],
+
+   ["آخر فحص SEC",date(s.sec_checked_at)],
+
+   ["عدد الإفصاحات",s.documents_reviewed??"—"],
+
+   ["آخر إفصاح طرح",s.latest_offering_form??"—"],
+
+   ["تاريخ الإفصاح",s.latest_offering_date??"—"],
+
+   ["التقسيم",s.split_detected?"مرصود":"غير مؤكد"]
+
+  ]){
+
+   metric(dg,t,String(v));
+  }
+
+  d.append(
+
+   dg,
+
+   node(
+    "p",
+    "note",
+    s.offering_reason||label(s.final_offering_status)
+   ),
+
+   node(
+    "p",
+    "note",
+    "4 ساعات وساعة للسياق، 30 دقيقة للدعم، و15 و5 دقائق للتأكيد. الإغلاقات محسوبة فوق الدعم الرئيسي."
+   )
   );
 
-  details.append(dg);
-
-  details.append(node(
-   "p",
-   "note",
-   s.offering_reason||
-   "حالة الطرح: "+label(s.final_offering_status)
-  ));
-
-  details.append(node(
-   "p",
-   "note",
-   "الأربع ساعات والساعة للتحليل العام، والنصف ساعة لتحديد الدعم، و15 و5 دقائق لتأكيد الثبات. لا يشترط ثبات أربعة فريمات."
-  ));
-
-  details.append(node(
-   "p",
-   "muted",
-   "الفريم | الدعم | المقاومة | الإغلاقات فوق الدعم"
-  ));
+  d.append(
+   node(
+    "p",
+    "muted",
+    "الفريم | الدعم | المقاومة | الثبات"
+   )
+  );
 
   for(const f of ["4h","1h","30m","15m","5m"]){
 
    const x=s.frame_details?.[f]||{};
-   const row=node("div","frame");
+
+   const r=node("div","frame");
 
    for(const v of [
+
     f,
+
     price(x.support),
+
     price(x.resistance),
-    x.stable_closes==null?"—":String(x.stable_closes)+"/3"
+
+    x.stable_closes==null?
+     "—":
+     x.stable_closes+"/3"
+
    ]){
-    row.append(node("span","",v));
+
+    r.append(node("span","",v));
    }
 
-   details.append(row);
+   d.append(
 
-   details.append(node(
-    "small",
-    "",
-    "آخر شمعة: "+date(x.last_bar)
-   ));
+    r,
+
+    node(
+     "small",
+     "",
+     "آخر شمعة: "+date(x.last_bar)
+    )
+   );
   }
 
-  details.append(node(
-   "p",
-   "note",
-   "القاع المعروض هو قاع الارتكاز المستخرج من الشموع اليومية. تاريخ القاع لا يمثل توقيت تسجيل أدنى سعر داخل الجلسة."
-  ));
+  d.append(
 
-  details.append(node(
-   "p",
-   "note",
-   "الدخول والوقف والأهداف غير معتمدة حتى تكتمل شروط الاستراتيجية والتحقق من الطرح والشرعية."
-  ));
+   node(
+    "p",
+    "note",
+    "القاع هو قاع الارتكاز اليومي، وليس بالضرورة أدنى سعر لسحب السيولة. الدخول والوقف والأهداف غير معتمدة."
+   )
+  );
 
-  card.append(details);
+  card.append(d);
+
   root.append(card);
  }
 
  if(!list.length){
 
-  const empty=tab==="home"&&!search?
-   "لا توجد حالياً فرص حديثة تستوفي شروط الأولوية العالية. يمكنك متابعة المرشحين في تبويب التجميع.":
-   "لا توجد أسهم مطابقة.";
+  root.append(
 
-  root.append(node("div","panel",empty));
+   node(
+    "div",
+    "panel",
+    tab==="ready"?
+     "لا توجد حالياً أسهم تستوفي شروط الجاهز. تابع تبويب التجميع.":
+     "لا توجد أسهم تستوفي الشروط الحالية."
+   )
+  );
  }
 }
 
-document.addEventListener("visibilitychange",()=>{
- if(document.visibilityState==="visible"&&token){
-  load();
+document.addEventListener(
+ "visibilitychange",
+ ()=>{
+
+  if(document.visibilityState==="visible"&&token)
+   load();
  }
-});
+);
 
-window.addEventListener("online",()=>{
- if(token&&!el("dashboard").classList.contains("hidden")){
-  load();
+window.addEventListener(
+ "online",
+ ()=>{
+
+  if(token)load();
  }
-});
+);
 
-window.addEventListener("storage",e=>{
- if(e.key!==SESSION_KEY||!rememberSession)return;
+window.addEventListener(
+ "storage",
+ e=>{
 
- if(!e.newValue&&token){
-  resetLocalSession();
-  msg("تم تسجيل الخروج.");
-  return;
- }
+  if(e.key!==SESSION_KEY||!rememberSession)
+   return;
 
- if(e.newValue&&token&&!renewing){
-  const saved=readSavedSession();
+  if(!e.newValue&&token){
+   reset();
+   return;
+  }
 
-  if(saved){
-   token=saved.access_token;
-   refreshToken=saved.refresh_token;
-   expiresAt=Number(saved.expires_at)||0;
+  if(token&&!renewing){
+
+   const s=saved();
+
+   if(s){
+
+    token=s.access_token;
+    refreshToken=s.refresh_token;
+    expiresAt=Number(s.expires_at)||0;
+   }
   }
  }
-});
+);
 
-el("password").addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!el("loginBtn").disabled){
-  login();
+el("password").addEventListener(
+ "keydown",
+ e=>{
+
+  if(e.key==="Enter"&&!el("loginBtn").disabled)
+   login();
  }
-});
+);
 
-if(!checkRecovery()){
- restoreSession();
+const hash=new URLSearchParams(
+ location.hash.slice(1)
+);
+
+if(
+ hash.get("type")==="recovery"&&
+ hash.get("access_token")
+){
+
+ reset();
+
+ recoveryToken=hash.get("access_token");
+
+ history.replaceState(
+  null,
+  "",
+  location.pathname
+ );
+
+ show("loginBox",false);
+ show("resetBox",true);
+
+}else if(hash.get("error")){
+
+ history.replaceState(
+  null,
+  "",
+  location.pathname
+ );
+
+ reset();
+
+ msg("رابط الاستعادة غير صالح");
+
+}else{
+
+ restore();
 }
+
 </script>
 </body>
 </html>
