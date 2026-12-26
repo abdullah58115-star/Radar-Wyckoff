@@ -1,12 +1,12 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#090e17">
 <title>Wyckoff Radar</title>
+
 <style>
 :root{
  color-scheme:dark;
@@ -53,7 +53,10 @@ input,select,button,a.link{
  border-radius:9px;
  padding:10px
 }
-input:not([type=checkbox]){width:100%;margin:5px 0}
+input:not([type=checkbox]){
+ width:100%;
+ margin:5px 0
+}
 button{cursor:pointer}
 button:disabled{opacity:.5}
 .primary{
@@ -87,22 +90,34 @@ button:disabled{opacity:.5}
 }
 .metric b{margin-top:5px;font-size:14px}
 nav{
- display:flex;
- gap:6px;
- overflow:auto;
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:5px;
+ overflow:visible;
  position:sticky;
  top:0;
  background:var(--bg);
  padding:8px 0;
  z-index:2
 }
-nav button{white-space:nowrap;font-size:13px}
+nav button{
+ white-space:nowrap;
+ font-size:13px;
+ padding:10px 2px;
+ min-width:0
+}
+nav button[data-tab="fav"]{color:var(--gold)}
+nav button.active{color:var(--green)}
 nav .active{
  border-color:var(--green);
  color:var(--green)
 }
 .symbol{font-size:23px;font-weight:bold}
-.price{font-size:22px;font-weight:bold;direction:ltr}
+.price{
+ font-size:22px;
+ font-weight:bold;
+ direction:ltr
+}
 .star{
  border:0;
  background:none;
@@ -205,9 +220,16 @@ summary{
 
 <section id="resetBox" class="panel hidden">
 <h2>تغيير كلمة المرور</h2>
-<input id="newPassword" type="password" placeholder="كلمة المرور الجديدة">
-<input id="confirmPassword" type="password" placeholder="تأكيد كلمة المرور">
-<button class="primary" onclick="savePassword()">حفظ</button>
+
+<input id="newPassword" type="password"
+ placeholder="كلمة المرور الجديدة">
+
+<input id="confirmPassword" type="password"
+ placeholder="تأكيد كلمة المرور">
+
+<button class="primary" onclick="savePassword()">
+حفظ
+</button>
 </section>
 
 <p id="message"></p>
@@ -247,7 +269,7 @@ summary{
  oninput="render()">
 
 <select id="sort" onchange="render()">
-<option value="score">الأولوية</option>
+<option value="score">الأقوى أولاً</option>
 <option value="distance">قرب الدعم</option>
 <option value="drop">الهبوط</option>
 <option value="fresh">الأحدث</option>
@@ -291,7 +313,7 @@ let renewing=null;
 let loading=false;
 let timer=null;
 let stocks=[];
-let tab="home";
+let tab="retest";
 
 let favorites=new Set();
 
@@ -321,6 +343,7 @@ async function api(path,method,body,access){
  const d=await r.json().catch(()=>({}));
 
  if(!r.ok){
+
   const e=new Error(
    d.msg||
    d.message||
@@ -337,7 +360,9 @@ async function api(path,method,body,access){
 }
 
 function saved(){
+
  try{
+
   const s=JSON.parse(
    localStorage.getItem(SESSION_KEY)||"null"
   );
@@ -352,6 +377,7 @@ function saved(){
 }
 
 function persist(){
+
  try{
 
   if(rememberSession){
@@ -825,10 +851,6 @@ function ready(s){
   s.instrument_type==="CS";
 }
 
-const strong=s=>
- ready(s)&&
- s.priority_stage==="priority_watch";
-
 const score=s=>
  Number(s.priority_score??s.score??0)||0;
 
@@ -842,22 +864,60 @@ const dist=s=>
  ):null;
 
 const accumulation=s=>
- spring(s)||
- [
-  "accumulation_watch",
-  "strong_watch",
-  "developing_watch"
- ].includes(s.stage)||
- s.details?.pattern==="accumulation_watch"||
- s.live_stage==="retest_confirmation_watch";
+ !spring(s)&&
+ s.stage==="accumulation_watch"&&
+ Number(s.rebound_pct)>=15&&
+ s.live_stage==="retest_confirmation_watch"&&
+ fresh(s)&&
+ above(s)&&
+ frameOK(s,"15m",35)&&
+ frameOK(s,"5m",25)&&
+ recent(s.frame_details?.["30m"]?.last_bar,65)&&
+ num(s.support_30m)&&
+ s.instrument_type==="CS";
 
-const offering=s=>
- [
-  "active_confirmed",
-  "potential",
-  "closed_confirmed"
- ].includes(s.final_offering_status)||
- !!s.latest_offering_form;
+function emaState(s){
+
+ const p=fresh(s)?s.live_price:s.price;
+
+ const periods=[20,30,50];
+
+ if(!num(p)||
+ periods.some(n=>!num(s["ema"+n])))
+  return "بيانات غير مكتملة";
+
+ const up=periods.filter(
+  n=>Number(p)>Number(s["ema"+n])
+ );
+
+ const eq=periods.filter(
+  n=>Number(p)===Number(s["ema"+n])
+ );
+
+ if(eq.length){
+
+  return (
+   up.length?
+    "أعلى EMA"+up.join("-")+"؛ ":
+    ""
+  )+"عند EMA"+eq.join("-");
+ }
+
+ if(up.length===3)
+  return "أعلى جميع EMA";
+
+ if(up.length===0)
+  return "أسفل جميع EMA";
+
+ return "أعلى EMA"+up.join("-")+" فقط";
+}
+
+function splitState(s){
+
+ return s.split_detected?
+  "إشارة تقسيم مرصودة — النوع والموعد غير متحققين":
+  "حالة التقسيم غير متحققة";
+}
 
 const labels={
 
@@ -880,7 +940,6 @@ const labels={
  developing_watch:"فرصة تتشكل",
  retest_confirmation_watch:"تأكيد ارتكاز",
 
- priority_watch:"أولوية عالية",
  support_broken:"كسر الدعم",
  stale_data:"بيانات قديمة",
  waiting_for_data:"بانتظار البيانات"
@@ -891,31 +950,22 @@ const label=v=>labels[v]||v||"غير متوفر";
 
 const tabs={
 
- home:"الرئيسية",
- ready:"الجاهز",
  retest:"التجميع",
- split:"التقسيمات",
- offering:"الطروحات",
- all:"جميع الأسهم",
- fav:"المفضلة"
+ ready:"الجاهز",
+ fav:"المفضلة",
+ all:"الكل"
 
 };
 
 const desc={
 
- home:"أعلى الفرص الفنية وفق تقييم المحرك.",
+ retest:"ارتداد وإعادة اختبار وثبات مرصود وفق بيانات المحرك؛ دون سحب سيولة مرصود.",
 
- ready:"سحب سيولة مرصود واستعادة الدعم وثبات حديث على 15 و5 دقائق. مراقبة مكثفة وليست إشارة شراء.",
+ ready:"سحب سيولة واستعادة الدعم وثبات حديث وفق إشارات المحرك. مراقبة فنية.",
 
- retest:"مرشحو التجميع والارتكاز قبل اكتمال التأكيد.",
+ fav:"قائمة مراقبتك الخاصة.",
 
- split:"التقسيمات المرصودة في الإفصاحات.",
-
- offering:"إفصاحات التمويل والطروحات؛ الطرح النشط للمراقبة فقط.",
-
- all:"جميع الأسهم المكتشفة.",
-
- fav:"قائمة مراقبتك الخاصة."
+ all:"جميع الأسهم المكتشفة."
 
 };
 
@@ -997,15 +1047,9 @@ function render(){
   search?
    String(s.symbol).toUpperCase().includes(search):
 
-  tab==="home"?strong(s):
-
   tab==="ready"?ready(s):
 
   tab==="retest"?accumulation(s):
-
-  tab==="split"?s.split_detected===true:
-
-  tab==="offering"?offering(s):
 
   tab==="fav"?favorites.has(s.symbol):
 
@@ -1027,21 +1071,12 @@ function render(){
           Math.abs(dist(b)??Infinity);
 
   return Number(ready(b))-Number(ready(a))||
+         Number(accumulation(b))-Number(accumulation(a))||
          Number(fresh(b))-Number(fresh(a))||
          score(b)-score(a);
  });
 
  const matched=list.length;
-
- list=list.slice(
-  0,
-  search?Infinity:({
-   home:10,
-   retest:20,
-   split:15,
-   offering:15
-  }[tab]??Infinity)
- );
 
  el("notice").textContent=
   search?"البحث في جميع الأسهم":desc[tab];
@@ -1089,11 +1124,16 @@ function render(){
   const p=node("div");
 
   p.append(
-   node("div","price",price(s.live_price??s.price)),
+   node(
+    "div",
+    "price",
+    price(fresh(s)?s.live_price:s.price)
+   ),
+
    node(
     "small",
     "",
-    s.live_price!=null?
+    fresh(s)?
      "آخر سعر لحظي محفوظ":
      "آخر إغلاق يومي"
    )
@@ -1117,59 +1157,101 @@ function render(){
     ready(s)?"جاهز للمراقبة":
     !fresh(s)?"يحتاج تحديث":
     broken?"كسر الدعم":
+    accumulation(s)?"تجميع وثبات":
     "مراقبة فنية"
    ),
 
    node(
     "span",
-    "tag",
+    "tag "+(
+     s.final_offering_status==="active_confirmed"?
+      "red":
+     s.final_offering_status==="potential"?
+      "gold":""
+    ),
     label(s.final_offering_status)
+   ),
+
+   node(
+    "span",
+    "tag",
+    splitState(s)
    )
   );
 
-  if(s.split_detected)
-   card.append(
-    node("span","tag","تقسيم مرصود")
-   );
-
   const g=node("div","metrics");
 
-  metric(g,"الدعم الرئيسي",price(s.support),"green");
+  metric(
+   g,
+   "الدعم الرئيسي",
+   price(s.support),
+   "green"
+  );
 
-  metric(g,"المقاومة",price(s.resistance),"red");
+  metric(
+   g,
+   "المقاومة",
+   price(s.resistance),
+   "red"
+  );
 
-  metric(g,"المسافة عن الدعم",pct(dist(s)));
+  metric(
+   g,
+   "المسافة عن الدعم",
+   pct(dist(s))
+  );
 
-  metric(g,"دعم 30 دقيقة",price(s.support_30m));
+  metric(
+   g,
+   "دعم 30 دقيقة",
+   price(s.support_30m)
+  );
 
-  metric(g,"الهبوط",pct(s.drop_pct),"red");
+  metric(
+   g,
+   "الهبوط",
+   pct(s.drop_pct),
+   "red"
+  );
 
-  metric(g,"الارتداد",pct(s.rebound_pct),"green");
+  metric(
+   g,
+   "الارتداد",
+   pct(s.rebound_pct),
+   "green"
+  );
 
-  metric(g,"قاع الارتكاز",price(s.main_bottom));
+  metric(
+   g,
+   "قاع الارتكاز",
+   price(s.main_bottom)
+  );
 
-  metric(g,"تاريخ القاع",date(s.main_bottom_at,true));
+  metric(
+   g,
+   "تاريخ القاع",
+   date(s.main_bottom_at,true)
+  );
 
-  metric(g,"الأولوية",score(s).toFixed(1));
-
-  metric(g,"EMA 20 يومي",price(s.ema20));
-
-  metric(g,"EMA 30 يومي",price(s.ema30));
-
-  metric(g,"EMA 50 يومي",price(s.ema50));
+  metric(
+   g,
+   "المتوسطات اليومية",
+   emaState(s)
+  );
 
   metric(
    g,
    "RSI 14 يومي",
-   num(s.rsi14)?Number(s.rsi14).toFixed(2):"—",
-   num(s.rsi14)&&Number(s.rsi14)<30?"green":""
+   num(s.rsi14)?
+    Number(s.rsi14).toFixed(2):
+    "—"
   );
 
   metric(
    g,
    "سحب السيولة",
    spring(s)?"مرصود":"غير مؤكد",
-   spring(s)?"green":"gold"
+   spring(s)?"green":""
   );
 
   metric(
@@ -1253,8 +1335,6 @@ function render(){
 
    ["مقاومة 15 دقيقة",price(s.resistance_15m)],
 
-   ["التقييم الأساسي",s.score??"—"],
-
    ["حالة التداول",label(s.trade_status)],
 
    ["نوع السهم",label(s.instrument_type)],
@@ -1271,7 +1351,7 @@ function render(){
 
    ["تاريخ الإفصاح",s.latest_offering_date??"—"],
 
-   ["التقسيم",s.split_detected?"مرصود":"غير مؤكد"]
+   ["التقسيم",splitState(s)]
 
   ]){
 
@@ -1359,9 +1439,7 @@ function render(){
    node(
     "div",
     "panel",
-    tab==="ready"?
-     "لا توجد حالياً أسهم تستوفي شروط الجاهز. تابع تبويب التجميع.":
-     "لا توجد أسهم تستوفي الشروط الحالية."
+    "لا توجد أسهم تستوفي الشروط الحالية."
    )
   );
  }
